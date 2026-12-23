@@ -1,11 +1,11 @@
-# pyAFS: A Python implementation for Alpha-shape Fitting to Spectrum (AFS) algorithm
+# pyAFS: continuum fitting for échelle spectra
 
-`pyAFS` is a Python package that offers a third-party implementation of the Alpha-shape Fitting to Spectrum (AFS) algorithm.
-Originally developed in R by [Xu *et. al.* (2019)](https://iopscience.iop.org/article/10.3847/1538-3881/ab1b47), AFS provides a data-driven method for continuum fitting and spectrum normalisation.
-The original R implementation can be found on [GitHub](https://github.com/xinxuyale/AFS).
+pyAFS estimates the continuum of one échelle order and divides the observed intensity by that continuum.
+It implements Alpha-shape Fitting to Spectrum (AFS), a method by [Xu et al. (2019)](https://iopscience.iop.org/article/10.3847/1538-3881/ab1b47).
 
-Please note that `pyAFS` is independently developed and maintained.
-For any bugs or issues related to `pyAFS`, please report them in this repository.
+Start with the [example spectrum](#usage) or read the [user guide](docs/user-guide.md) for instructions on masks, fit diagnostics, and comparisons.
+The pyAFS project is independent of the [original R project](https://github.com/xinxuyale/AFS).
+Report Python issues in this repository.
 
 If you find this package useful, please consider citing the original paper:
 
@@ -32,13 +32,14 @@ archivePrefix = {arXiv},
 
 ## Installation
 
-To install `pyAFS`, you can use `pip`:
+To use the API on this branch, install the package from the repository root with `python -m pip install .`.
+The published package may have a different API. To install the published version, use:
 
 ```bash
 pip install pyafs-astro
 ```
 
-Alternatively, you can clone this repository and install the package locally:
+To install from the default branch:
 
 ```bash
 git clone https://github.com/fengshun124/pyAFS.git
@@ -68,7 +69,7 @@ The [legacy notebook](examples/afs.ipynb) uses that interface. The new `pyafs.af
 defaults to classic AFS, which changes the radius, pixel selection and smoothing
 and turns off automatic outlier removal.
 
-Fit one spectral order with strictly increasing wavelengths in Å:
+Run this example from the repository root. The file contains one order with wavelengths in angstroms (Å).
 
 ```python
 import pandas as pd
@@ -85,10 +86,10 @@ result.plot_process().savefig("process.pdf")
 ```
 
 `afs(wvl, intensity, intensity_err=None, *, ...)` keeps every input pixel.
-Pass `mask=True` entries in a boolean array to exclude pixels from fitting.
-Nonfinite flux is automatically excluded. Unmasked uncertainties must be
-positive and finite. `result.norm_flux_err` divides them by the continuum;
-it excludes uncertainty in the continuum itself.
+Set each entry of `mask` to `True` for a pixel you want to exclude from the fit.
+pyAFS also excludes nonfinite intensities. Supply positive, finite uncertainties for all valid pixels.
+pyAFS divides the supplied uncertainties by the continuum to calculate `result.norm_flux_err`.
+This calculation excludes uncertainty in the continuum itself.
 
 ### Choosing a fit
 
@@ -98,15 +99,16 @@ enhanced = afs(data.wv, data.intens, mode="enhanced", denoise_method="savgol")
 ```
 
 - `classic` follows [AFS.R](https://github.com/xinxuyale/AFS/blob/1649a86ca2a4cfa3cb5fc68fc6f8037de1284710/functions/AFS.R).
-  It uses `alpha_radius` equal to one sixth of the order width, inclusive
-  window quantiles and direct quadratic LOESS in both stages. The upstream
-  final-vertex convention can leave missing values near the right end of
-  `diagnostics.alpha_envelope`; these are excluded from the initial fit.
-- `enhanced` is experimental. It flags narrow positive spikes with a local
-  median and MAD, relaxes each quantile threshold by a noise-dependent
-  amount, and fits a Whittaker smoother in detector pixels. Supplied errors
-  give relative inverse-variance weights. Otherwise a global MAD of third
-  differences estimates noise. Check broad lines, crowded regions and edges.
+  The default radius is one sixth of the order width. Both fits use quadratic local regression (LOESS).
+  Each window includes pixels at or above its quantile threshold.
+  The R convention for the last vertex can leave gaps near the right end of `diagnostics.alpha_envelope`.
+  pyAFS excludes these gaps from the initial fit.
+- `enhanced` is experimental. It uses a local median and median absolute deviation (MAD) to identify narrow positive spikes.
+  It lowers the selection threshold according to the noise level.
+  A Whittaker smoother fits the final continuum in detector pixels.
+  Supplied uncertainties determine relative inverse-variance weights.
+  Without uncertainties, pyAFS estimates noise from the MAD of third differences.
+  Check broad lines, crowded regions, and order edges.
 - Override `initial_smoothing` or `final_smoothing` with `"loess"`, `"spline"`
   or `"whittaker"`, `selection_method` with `"quantile"` or `"noise_aware"`,
   and `include_vertices=True` to add envelope vertices to the selected pixels.
@@ -132,8 +134,9 @@ fit = afs(data.wv, data.intens, config=config)
 ### Inspect and compare
 
 Run [examples/normalize.py](examples/normalize.py) for a complete example.
-Plot methods return figures without refitting. Use `plot=True` in `afs` to
-display the process immediately or `plot="figures"` to save `afs_process.png`.
+Plot methods return figures without refitting. Use `plot=True` in `afs` to show the process immediately.
+With `plot="figures"`, pyAFS creates the directory if necessary and saves `figures/afs_process.png`.
+Repeated calls with the same directory overwrite that file.
 
 ```python
 fit.plot()  # overview
@@ -146,10 +149,10 @@ print(comparison.continuum_rms, comparison.flux_rms)
 fit.to_dataframe(include_diagnostics=True).to_csv("order.csv", index=False)
 ```
 
-`pyafs.plotting.plot_comparison({"A": classic, "B": fit}, reference="A")`
-also accepts more than two fits. Grids must match. Continuum differences
-are `100 * (other / reference - 1)` in percent. Flux differences are
-`other - reference`; flux RMS uses mutually valid pixels.
+Use `pyafs.plotting.plot_comparison({"A": classic, "B": fit}, reference="A")` to compare two or more fits.
+All fits must use identical wavelength grids.
+Continuum differences are `100 * (other / reference - 1)` in percent.
+Flux differences are `other - reference`. The root mean square (RMS) of the flux difference includes only pixels valid in both fits.
 
 `result["norm_intensity"]`, `result["blaze"]`, `result["debug"]` and
 `result["norm_intensity_err"]` (when supplied) support mapping access.
@@ -167,5 +170,5 @@ Rscript tests/reference.R /tmp/AFS.R /tmp/afs-reference.csv
 AFS_REFERENCE=/tmp/afs-reference.csv python -m pytest
 ```
 
-The comparison covers the bundled order. Disconnected alpha shapes and
-short orders can differ from R; if the alpha shape is empty, increase the radius.
+The comparison covers the bundled order. Results can differ from R for disconnected alpha shapes and short orders.
+If the alpha shape is empty, increase `alpha_radius`.
