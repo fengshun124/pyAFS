@@ -1,169 +1,140 @@
-from typing import Any, Dict, List, Optional, Union
+"""Normalize one spectral order."""
+
+from pathlib import Path
+from typing import Literal
 
 import numpy as np
-import pandas as pd
-from numpy import dtype, ndarray
+from numpy.typing import ArrayLike
 
-from pyafs.core import (
-    SMOOTHING_METHODS,
-    calc_alpha_shape_upper_boundary,
-    calc_final_norm_intensity,
-    calc_primitive_norm_intensity,
-    filter_pixels_above_quantile,
-    mark_outlier,
-    scale_intensity,
-)
+from .config import AFSConfig, Mode, Selection, SmoothingMethod
+from .fitting import envelope, preprocess, select, smooth
+from .result import AFSDiagnostics, AFSResult
 
 
 def afs(
-    wvl: Union[ndarray[Any, dtype[Any]], List[float]],
-    intensity: Union[ndarray[Any, dtype[Any]], List[float]],
-    intensity_err: Optional[Union[ndarray[Any, dtype[Any]], List[float]]] = None,
-    alpha_radius: Optional[float] = None,
-    continuum_filter_quantile: float = 0.95,
-    primitive_blaze_smoothing: SMOOTHING_METHODS = "loess",
-    final_blaze_smoothing: SMOOTHING_METHODS = "loess",
-    is_include_intersections: bool = False,
-    is_remove_outliers: bool = True,
-    outlier_rolling_window: int = 80,
-    outlier_rolling_baseline_quantile: float = 0.8,
-    outlier_rolling_mad_scale: float = 1.4,
-    outlier_max_iterations: int = 2,
-    plot: Union[bool, str] = False,
-    **kwargs,
-) -> Dict[str, Union[ndarray[Any, dtype[Any]], pd.DataFrame]]:
+    wvl: ArrayLike,
+    intensity: ArrayLike,
+    intensity_err: ArrayLike | None = None,
+    *,
+    mode: Mode | None = None,
+    alpha_radius: float | None = None,
+    quantile: float | None = None,
+    span: float | None = None,
+    mask: ArrayLike | None = None,
+    outlier_method: Literal["auto", "hampel"] | None = "auto",
+    denoise_method: Literal["auto", "savgol"] | None = "auto",
+    selection_method: Selection = "auto",
+    initial_smoothing: SmoothingMethod = "auto",
+    final_smoothing: SmoothingMethod = "auto",
+    resolving_power: float | None = None,
+    include_vertices: bool | None = None,
+    config: AFSConfig | None = None,
+    plot: bool | str | Path = False,
+) -> AFSResult:
+    """Fit one order in increasing wavelength order, preserving the input grid.
+
+    The default classic preset uses radius range/6, quantile .95 and LOESS
+    span .25. Enhanced adds spike rejection, noise-aware selection and
+    Whittaker smoothing. True mask entries exclude samples from fitting.
+    Supply either algorithm keywords or a reusable AFSConfig. Optional filters
+    accept None to disable them. ``plot=True`` shows the process; a directory
+    saves it. See pyafs.legacy.afs for the original 0.2 interface and defaults.
     """
-    Normalize spectral intensity using the Alpha-shape Fitting to Spectrum (AFS) algorithm.
-
-    This implementation extends the original AFS algorithm
-    (Xu et al. 2019, https://iopscience.iop.org/article/10.3847/1538-3881/ab1b47)
-    with flexible smoothing methods.
-    In addition to LOESS smoothing, this method supports scipy's UnivariateSpline interpolation.
-
-    Smoothing parameters are specified using the format `(stage)_smooth_(arg)`, where:
-    - `(stage)` is either `primitive` or `final`
-    - `(arg)` depends on the smoothing method:
-      - LOESS: `frac` (local window fraction), `degree` (polynomial degree)
-      - Spline: `s` (smoothing factor), `k` (spline degree)
-
-    Examples:
-        - `primitive_smooth_frac=0.1` sets the LOESS window fraction for primitive blaze
-        - `final_smooth_s=1e-5` sets the spline smoothing factor for final blaze
-
-    :param wvl: Wavelength array or list in Angstroms.
-    :param intensity: Spectral intensity array or list.
-    :param intensity_err: Spectral intensity uncertainty array or list (optional).
-    :param alpha_radius: Alpha shape radius. Defaults to 1/10 of the wavelength range.
-    :param continuum_filter_quantile: Quantile threshold for continuum pixel selection (default: 0.95).
-    :param primitive_blaze_smoothing: Smoothing method for the initial blaze function (default: 'loess').
-    :param final_blaze_smoothing: Smoothing method for the refined blaze function (default: 'loess').
-    :param is_include_intersections: Include alpha shape-spectrum intersections in final blaze estimation (default: False).
-    :param is_remove_outliers: Apply outlier removal before normalization (default: True).
-    :param outlier_rolling_window: Rolling window size for outlier detection (default: 80).
-    :param outlier_rolling_baseline_quantile: Baseline quantile for outlier detection (default: 0.8).
-    :param outlier_rolling_mad_scale: MAD scaling factor for outlier thresholding (default: 1.4).
-    :param outlier_max_iterations: Maximum outlier removal iterations (default: 2).
-    :param plot: Enable diagnostic plotting. If string, specifies output directory. If True, displays plots (default: False).
-    :param kwargs: Additional smoothing parameters in `(stage)_smooth_(arg)` format.
-
-    :return: Dictionary with keys:
-        - 'norm_intensity': Normalized spectral intensity (numpy array)
-        - 'blaze': Estimated continuum/blaze function in original intensity scale (numpy array)
-        - 'norm_intensity_err': Normalized intensity uncertainty (numpy array, if intensity_err provided)
-        - 'debug': DataFrame with intermediate results
-    """
-
-    spec_df = pd.DataFrame(
-        {
-            "wvl": np.asarray(wvl),
-            "intensity": np.asarray(intensity),
-            "intensity_err": np.asarray(intensity_err)
-            if intensity_err is not None
-            else np.zeros_like(np.asarray(intensity)),
-        }
-    )
-
-    # step 1: scale the range of intensity and wavelength to be approximately 1:10
-    spec_df, scaling_factor = scale_intensity(spec_df)
-
-    # step 1.5: remove spectral outliers resulting from cosmic rays or other noise
-    # (not part of the original AFS algorithm)
-    if is_remove_outliers:
-        spec_df = mark_outlier(
-            spec_df,
-            rolling_window=outlier_rolling_window,
-            rolling_baseline_quantile=outlier_rolling_baseline_quantile,
-            rolling_mad_scale=outlier_rolling_mad_scale,
-            max_iterations=outlier_max_iterations,
-            plot=plot,
+    options = {
+        "mode": mode,
+        "alpha_radius": alpha_radius,
+        "quantile": quantile,
+        "span": span,
+        "resolving_power": resolving_power,
+        "include_vertices": include_vertices,
+    }
+    options = {k: v for k, v in options.items() if v is not None}
+    methods = {
+        "outlier": outlier_method,
+        "denoise": denoise_method,
+        "selection_method": selection_method,
+        "initial_smoothing": initial_smoothing,
+        "final_smoothing": final_smoothing,
+    }
+    options.update({k: v for k, v in methods.items() if v != "auto"})
+    if config is not None and options:
+        raise ValueError("Pass config or algorithm keywords, not both")
+    x = np.array(wvl, dtype=float, copy=True)
+    if (
+        x.ndim != 1
+        or x.size < 4
+        or not np.all(np.isfinite(x))
+        or np.any(np.diff(x) <= 0)
+    ):
+        raise ValueError(
+            "wvl must have at least four finite, strictly increasing samples"
         )
-    else:
-        spec_df["is_outlier"] = False
+    cfg = (config or AFSConfig(**options)).resolve(float(np.ptp(x)))
 
-    # step 2: find AS_alpha and calculate tilde(AS_alpha)
-    wvl_range = spec_df["wvl"].max() - spec_df["wvl"].min()
-    alpha_radius = alpha_radius or wvl_range / 10
-    spec_df, alpha_shape_df = calc_alpha_shape_upper_boundary(
-        spec_df=spec_df,
-        alpha_radius=alpha_radius,
-        plot=plot,
+    def vector(data, name, dtype=float):
+        a = np.array(data, dtype=dtype, copy=True)
+        if a.shape != x.shape:
+            raise ValueError(f"{name} must match wvl shape")
+        return a
+
+    y = vector(intensity, "intensity")
+    err = None if intensity_err is None else vector(intensity_err, "intensity_err")
+    valid = np.isfinite(y)
+    if mask is not None:
+        valid &= ~vector(mask, "mask", bool)
+    if err is not None and not np.all(np.isfinite(err[valid]) & (err[valid] > 0)):
+        raise ValueError("Unmasked intensity_err must be positive and finite")
+    if valid.sum() < 4:
+        raise ValueError("Too few valid samples")
+    work, noise, rejected = preprocess(x, y, valid, err, cfg)
+    valid &= ~rejected
+    vertices, upper, lower_edges = envelope(x, work, valid, cfg)
+    vertex_mask = np.zeros_like(valid)
+    vertex_mask[vertices] = True
+    initial = smooth(
+        x, upper, (valid & np.isfinite(upper)).astype(float), cfg.initial_smoothing
     )
-
-    # step 3: smooth tilde(AS_alpha) to estimate the blaze function hat(B_1)
-    # (the original work uses local polynomial regression (LOESS) for this step)
-    # after smoothing, calculate the primitive normalised intensity y^2 by y / hat(B_1)
-    primitive_smooth_params = {
-        key.replace("primitive_smooth_", ""): value
-        for key, value in kwargs.items()
-        if key.startswith("primitive_smooth_")
-    }
-    spec_df = calc_primitive_norm_intensity(
-        spec_df=spec_df,
-        smoothing_method=primitive_blaze_smoothing,
-        plot=plot,
-        **primitive_smooth_params,
+    candidates, thresholds = select(
+        vertices, work / initial, noise / initial, valid, cfg
     )
-
-    # step 4: filter pixels above the given quantile for refining the blaze function
-    spec_df, quantile_dfs = filter_pixels_above_quantile(
-        spec_df=spec_df,
-        filter_quantile=continuum_filter_quantile,
-        plot=plot,
+    weights = candidates.astype(float)
+    if cfg.mode == "enhanced" and err is not None:
+        weights[candidates] = (np.median(err[candidates]) / err[candidates]) ** 2
+    blaze = smooth(x, y, weights, cfg.final_smoothing)
+    diagnostics = AFSDiagnostics(
+        work,
+        noise,
+        upper,
+        vertices,
+        initial,
+        y / initial,
+        thresholds,
+        weights,
+        lower_edges,
     )
-
-    # step 5: smooth filtered pixels in step 4 to estimate the refined blaze function hat(B_2)
-    # (the original work also uses local polynomial regression (LOESS) for this step)
-    # the flag `is_include_intersections` determines whether to
-    # include intersections of tilde(AS_alpha) with the spectrum when smoothing the final blaze function,
-    # potentially improving continuum recovery at the edges of the spectrum.
-    # after smoothing, calculate the final normalised intensity y^3 by y^2 / hat(B_2)
-    final_smooth_params = {
-        key.replace("final_smooth_", ""): value
-        for key, value in kwargs.items()
-        if key.startswith("final_smooth_")
-    }
-
-    spec_df = calc_final_norm_intensity(
-        spec_df=spec_df,
-        smoothing_method=final_blaze_smoothing,
-        is_include_intersections=is_include_intersections,
-        debug=plot,
-        **final_smooth_params,
+    result = AFSResult(
+        x,
+        y,
+        err,
+        blaze,
+        y / blaze,
+        None if err is None else err / blaze,
+        valid,
+        rejected,
+        candidates,
+        vertex_mask,
+        cfg,
+        diagnostics,
     )
+    if plot:
+        from matplotlib import pyplot as plt
 
-    # calculate the continuum in original intensity scale
-    spec_df["continuum"] = spec_df["final_blaze"] / scaling_factor
-
-    result: Dict[str, Union[ndarray[Any, dtype[Any]], pd.DataFrame]] = {
-        "norm_intensity": np.array(spec_df["final_norm_intensity"]),
-        "blaze": np.array(spec_df["continuum"]),
-        "debug": spec_df,
-    }
-
-    # calculate the final normalised intensity error, if provided
-    if intensity_err is not None:
-        result["norm_intensity_err"] = np.array(
-            spec_df["scaled_intensity_err"] / spec_df["final_blaze"]
-        )
-
+        fig = result.plot_process()
+        if plot is True:
+            plt.show()
+        else:
+            directory = Path(plot)
+            directory.mkdir(parents=True, exist_ok=True)
+            fig.savefig(directory / "afs_process.png")
+            plt.close(fig)
     return result

@@ -1,0 +1,143 @@
+"""AFS fitting options. Configurations can be reused across orders."""
+
+from dataclasses import dataclass, replace
+from math import isfinite
+from typing import Literal
+
+
+@dataclass(frozen=True)
+class LoessConfig:
+    span: float = 0.25
+    degree: int = 2
+
+
+@dataclass(frozen=True)
+class SplineConfig:
+    s: float | None = None
+    degree: int = 3
+
+
+@dataclass(frozen=True)
+class WhittakerConfig:
+    smoothness: float = 1e6
+    order: int = 2
+
+
+@dataclass(frozen=True)
+class HampelConfig:
+    window: int = 11
+    sigma: float = 6
+
+
+@dataclass(frozen=True)
+class SavgolConfig:
+    window: int = 7
+    degree: int = 2
+
+
+Smoother = LoessConfig | SplineConfig | WhittakerConfig
+SmoothingMethod = Literal["auto", "loess", "spline", "whittaker"]
+Mode = Literal["classic", "enhanced"]
+Selection = Literal["auto", "quantile", "noise_aware"]
+
+
+def _positive(value, name):
+    if not isfinite(value) or value <= 0:
+        raise ValueError(f"{name} must be positive and finite")
+
+
+def _smoother(method, span):
+    if isinstance(method, str):
+        choices = {
+            "loess": LoessConfig(span),
+            "spline": SplineConfig(),
+            "whittaker": WhittakerConfig(),
+        }
+        if method not in choices:
+            raise ValueError(f"Unknown smoothing method: {method}")
+        method = choices[method]
+    if isinstance(method, LoessConfig):
+        if not 0 < method.span <= 1 or method.degree not in (1, 2):
+            raise ValueError("LOESS requires 0 < span <= 1 and degree 1 or 2")
+    elif isinstance(method, WhittakerConfig):
+        _positive(method.smoothness, "smoothness")
+        if method.order not in (1, 2):
+            raise ValueError("Whittaker order must be 1 or 2")
+    elif isinstance(method, SplineConfig):
+        if method.degree not in range(1, 6) or (
+            method.s is not None and (not isfinite(method.s) or method.s < 0)
+        ):
+            raise ValueError("Spline requires degree 1–5 and nonnegative s")
+    else:
+        raise TypeError(f"Invalid smoother: {method!r}")
+    return method
+
+
+@dataclass(frozen=True)
+class AFSConfig:
+    mode: Mode = "classic"
+    alpha_radius: float | None = None
+    quantile: float = 0.95
+    span: float = 0.25
+    outlier: HampelConfig | Literal["auto", "hampel"] | None = "auto"
+    denoise: SavgolConfig | Literal["auto", "savgol"] | None = "auto"
+    selection_method: Selection = "auto"
+    initial_smoothing: SmoothingMethod | Smoother = "auto"
+    final_smoothing: SmoothingMethod | Smoother = "auto"
+    include_vertices: bool = False
+    resolving_power: float | None = None
+
+    def resolve(self, width: float) -> "AFSConfig":
+        """Replace presets with the settings used for one order."""
+        if self.mode not in ("classic", "enhanced"):
+            raise ValueError("mode must be classic or enhanced")
+        if not 0 < self.span <= 1 or not 0 <= self.quantile <= 1:
+            raise ValueError("Expected 0 < span <= 1 and 0 <= quantile <= 1")
+        radius = width / 6 if self.alpha_radius is None else self.alpha_radius
+        _positive(radius, "alpha_radius")
+        if self.resolving_power is not None:
+            _positive(self.resolving_power, "resolving_power")
+        enhanced = self.mode == "enhanced"
+        outlier, denoise = self.outlier, self.denoise
+        if outlier == "auto":
+            outlier = HampelConfig() if enhanced else None
+        if outlier == "hampel":
+            outlier = HampelConfig()
+        if denoise == "auto":
+            denoise = None
+        if denoise == "savgol":
+            denoise = SavgolConfig()
+        for method, cls in ((outlier, HampelConfig), (denoise, SavgolConfig)):
+            if method is None:
+                continue
+            if not isinstance(method, cls):
+                raise TypeError(f"Expected {cls.__name__}, got {method!r}")
+            if (
+                not isinstance(method.window, int)
+                or method.window < 3
+                or not method.window % 2
+            ):
+                raise ValueError("Filter window must be an odd integer >= 3")
+        if outlier:
+            _positive(outlier.sigma, "sigma")
+        if denoise and not 0 <= denoise.degree < denoise.window:
+            raise ValueError("Invalid Savitzky-Golay degree")
+        selection = self.selection_method
+        if selection == "auto":
+            selection = "noise_aware" if enhanced else "quantile"
+        if selection not in ("quantile", "noise_aware"):
+            raise ValueError(f"Unknown selection method: {selection}")
+        initial, final = self.initial_smoothing, self.final_smoothing
+        if initial == "auto":
+            initial = "loess"
+        if final == "auto":
+            final = "whittaker" if enhanced else "loess"
+        return replace(
+            self,
+            alpha_radius=radius,
+            outlier=outlier,
+            denoise=denoise,
+            selection_method=selection,
+            initial_smoothing=_smoother(initial, self.span),
+            final_smoothing=_smoother(final, self.span),
+        )

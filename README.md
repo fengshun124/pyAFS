@@ -62,17 +62,110 @@ matplotlib
 
 ## Usage
 
-A simple example of using `afs` is shown below:
+**Migrating from 0.2:** To keep existing numerical behavior, positional options,
+plot files, and debug columns, change just your import to `from pyafs.legacy import afs`.
+The [legacy notebook](examples/afs.ipynb) uses that interface. The new `pyafs.afs`
+defaults to classic AFS, which changes the radius, pixel selection and smoothing
+and turns off automatic outlier removal.
+
+Fit one spectral order with strictly increasing wavelengths in Å:
 
 ```python
 import pandas as pd
 from pyafs import afs
 
 # load the spectrum data
-data = pd.read_csv('spectrum.csv')
+data = pd.read_csv("examples/data/ExampleSpectrum.csv")
 
 # normalise the spectrum
-normalised_flux = afs(data['wavelength'], data['flux'])
+result = afs(data.wv, data.intens)
+normalised_flux = result.norm_flux
+continuum = result.blaze
+result.plot_process().savefig("process.pdf")
 ```
 
-A more detailed example can be found in the [example notebook](examples/afs.ipynb).
+`afs(wvl, intensity, intensity_err=None, *, ...)` keeps every input pixel.
+Pass `mask=True` entries in a boolean array to exclude pixels from fitting.
+Nonfinite flux is automatically excluded. Unmasked uncertainties must be
+positive and finite. `result.norm_flux_err` divides them by the continuum;
+it excludes uncertainty in the continuum itself.
+
+### Choosing a fit
+
+```python
+classic = afs(data.wv, data.intens, quantile=0.95, span=0.25)
+enhanced = afs(data.wv, data.intens, mode="enhanced", denoise_method="savgol")
+```
+
+- `classic` follows [AFS.R](https://github.com/xinxuyale/AFS/blob/1649a86ca2a4cfa3cb5fc68fc6f8037de1284710/functions/AFS.R).
+  It uses `alpha_radius` equal to one sixth of the order width, inclusive
+  window quantiles and direct quadratic LOESS in both stages. The upstream
+  final-vertex convention can leave missing values near the right end of
+  `diagnostics.alpha_envelope`; these are excluded from the initial fit.
+- `enhanced` is experimental. It flags narrow positive spikes with a local
+  median and MAD, relaxes each quantile threshold by a noise-dependent
+  amount, and fits a Whittaker smoother in detector pixels. Supplied errors
+  give relative inverse-variance weights. Otherwise a global MAD of third
+  differences estimates noise. Check broad lines, crowded regions and edges.
+- Override `initial_smoothing` or `final_smoothing` with `"loess"`, `"spline"`
+  or `"whittaker"`, `selection_method` with `"quantile"` or `"noise_aware"`,
+  and `include_vertices=True` to add envelope vertices to the selected pixels.
+  `outlier_method="hampel"` accepts optional `resolving_power` for the spike
+  width limit. `denoise_method="savgol"` filters the working spectrum only.
+  Both filters accept `None` to disable them.
+
+For a reusable configuration, pass method-specific settings via `config`
+instead of algorithm keywords. `result.config` records the resolved settings.
+
+```python
+from pyafs.config import AFSConfig, HampelConfig, LoessConfig, WhittakerConfig
+
+config = AFSConfig(
+    mode="enhanced",
+    outlier=HampelConfig(window=11, sigma=6),
+    initial_smoothing=LoessConfig(span=0.25),
+    final_smoothing=WhittakerConfig(smoothness=1e6, order=2),
+)
+fit = afs(data.wv, data.intens, config=config)
+```
+
+### Inspect and compare
+
+Run [examples/normalize.py](examples/normalize.py) for a complete example.
+Plot methods return figures without refitting. Use `plot=True` in `afs` to
+display the process immediately or `plot="figures"` to save `afs_process.png`.
+
+```python
+fit.plot()  # overview
+fit.plot_process(stages=["envelope", "selection", "continuum"], xlim=(5000, 5020))
+fit.plot_selection(show_windows=True)  # individual plots also accept ax=
+fit.plot_comparison()  # initial vs final
+classic.plot_comparison(fit, labels=("Classic", "Enhanced"))
+comparison = classic.compare(fit)
+print(comparison.continuum_rms, comparison.flux_rms)
+fit.to_dataframe(include_diagnostics=True).to_csv("order.csv", index=False)
+```
+
+`pyafs.plotting.plot_comparison({"A": classic, "B": fit}, reference="A")`
+also accepts more than two fits. Grids must match. Continuum differences
+are `100 * (other / reference - 1)` in percent. Flux differences are
+`other - reference`; flux RMS uses mutually valid pixels.
+
+`result["norm_intensity"]`, `result["blaze"]`, `result["debug"]` and
+`result["norm_intensity_err"]` (when supplied) support mapping access.
+Use `result.diagnostics` for the envelope, vertices, initial fit, per-window
+thresholds and weights. The new debug table uses original intensity units.
+
+### Testing
+
+Run `python -m pytest` with pytest installed. To compare every pixel and
+selection mask against upstream, install R and `alphahull`, then run:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/xinxuyale/AFS/1649a86ca2a4cfa3cb5fc68fc6f8037de1284710/functions/AFS.R -o /tmp/AFS.R
+Rscript tests/reference.R /tmp/AFS.R /tmp/afs-reference.csv
+AFS_REFERENCE=/tmp/afs-reference.csv python -m pytest
+```
+
+The comparison covers the bundled order. Disconnected alpha shapes and
+short orders can differ from R; if the alpha shape is empty, increase the radius.
