@@ -33,12 +33,54 @@ def afs(
 ) -> AFSResult:
     """Fit one order in increasing wavelength order, preserving the input grid.
 
-    The default classic preset uses radius range/6, quantile .95 and LOESS
-    span .25. Enhanced adds spike rejection, noise-aware selection and
-    Whittaker smoothing. True mask entries exclude samples from fitting.
-    Supply either algorithm keywords or a reusable AFSConfig. Optional filters
-    accept None to disable them. ``plot=True`` shows the process; a directory
-    saves it. See pyafs.legacy.afs for the original 0.2 interface and defaults.
+    Parameters
+    ----------
+    wvl : array_like
+        Strictly increasing finite wavelengths in angstroms.
+    intensity : array_like
+        Observed intensity at each wavelength. Nonfinite values do not enter the fit.
+    intensity_err : array_like, optional
+        Positive uncertainties in intensity units. Enhanced mode also uses them
+        to weight the final fit.
+    mode : {"classic", "enhanced"}, optional
+        Classic follows the R algorithm by default. Enhanced changes the
+        right boundary, spike filter, pixel selection and final smoother.
+    alpha_radius : float, optional
+        Positive radius in scaled coordinates. Defaults to one sixth of the
+        wavelength range.
+    quantile : float, optional
+        Window quantile in [0, 1]. Defaults to 0.95.
+    span : float, optional
+        Fraction of samples for each local regression. Defaults to 0.25.
+    mask : array_like, optional
+        True entries exclude pixels from fitting but preserve their output positions.
+    outlier_method : {"auto", "hampel", None}
+        Reject narrow positive spikes. Automatic only in enhanced mode.
+    denoise_method : {"auto", "savgol", None}
+        Filter only the working spectrum. Both presets disable this by default.
+    selection_method : {"auto", "quantile", "noise_aware"}
+        Use the window quantile or lower the threshold according to noise.
+    initial_smoothing, final_smoothing : {"auto", "loess", "spline", "whittaker"}
+        Fit the envelope and selected intensities, respectively. Both presets
+        start with LOESS. Enhanced mode finishes with a Whittaker fit.
+    resolving_power : float, optional
+        Instrument resolving power for the spike width limit.
+    include_vertices : bool, optional
+        Add all upper vertices to the final fit. Defaults to False.
+    config : AFSConfig, optional
+        Reusable settings. Supply algorithm keywords or a configuration, not both.
+    plot : bool or path
+        True displays the process. A directory saves ``afs_process.png``.
+
+    Returns
+    -------
+    AFSResult
+        Continuum, normalized flux, masks and diagnostics on the input grid.
+
+    Raises
+    ------
+    ValueError
+        If input values are invalid or the fit lacks sufficient support.
     """
     options = {
         "mode": mode,

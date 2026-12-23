@@ -1,0 +1,11 @@
+html[data-theme="light"] {
+  --pst-color-primary: #006c76;
+  --pst-color-secondary: #934b10;
+}
+html[data-theme="dark"] {
+  --pst-color-primary: #72d4d4;
+  --pst-color-secondary: #ffc084;
+}
+.edition { white-space: nowrap; font-weight: 600; padding-inline: .45rem; }
+html:lang(zh) article { line-height: 1.85; }
+article .sig { overflow-wrap: anywhere; }

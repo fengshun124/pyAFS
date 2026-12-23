@@ -10,6 +10,13 @@ from .config import AFSConfig
 
 @dataclass
 class AFSDiagnostics:
+    """Intermediate arrays in input units, except ratios, indices and weights.
+
+    ``vertex_indices`` gives zero-based pixel indices. Each consecutive pair
+    defines one window with one entry in ``quantile_thresholds``.
+    ``lower_edges`` pairs the endpoint indices of lower boundary segments.
+    """
+
     working_intensity: np.ndarray
     noise: np.ndarray
     alpha_envelope: np.ndarray
@@ -22,12 +29,31 @@ class AFSDiagnostics:
 
     @property
     def snr(self):
+        """Return the initial continuum divided by the estimated noise."""
         with np.errstate(divide="ignore"):
             return self.initial_blaze / self.noise
 
 
 @dataclass(eq=False, repr=False)
 class AFSResult(Mapping):
+    """Inspect a fit on the original grid without repeating the regression.
+
+    Attributes
+    ----------
+    blaze : ndarray
+        Final continuum in input units. Also available as ``continuum``.
+    norm_intensity : ndarray
+        Observed intensity divided by the continuum. Alias: ``norm_flux``.
+    norm_intensity_err : ndarray or None
+        Input errors divided by the continuum. Alias: ``norm_flux_err``.
+    valid_mask, outlier_mask, continuum_mask, vertex_mask : ndarray
+        Flags for usable samples, rejected spikes, selected samples and vertices.
+    config : AFSConfig
+        Settings used for this order.
+    diagnostics : AFSDiagnostics
+        Intermediate estimates and selection details.
+    """
+
     wvl: np.ndarray
     intensity: np.ndarray
     intensity_err: np.ndarray | None
@@ -117,26 +143,31 @@ class AFSResult(Mapping):
         return pair(self, other, labels=labels, **kwargs)
 
     def plot_outliers(self, **kwargs):
+        """Compare the working spectrum with observed intensities and rejected peaks."""
         from .plotting import panel
 
         return panel(self, "preprocessing", **kwargs)
 
     def plot_alpha_shape(self, **kwargs):
+        """Plot the upper envelope. Set ``show_lower_boundary=True`` for both edges."""
         from .plotting import panel
 
         return panel(self, "envelope", **kwargs)
 
     def plot_selection(self, **kwargs):
+        """Show selected pixels. Set ``show_windows=True`` to mark window boundaries."""
         from .plotting import panel
 
         return panel(self, "selection", **kwargs)
 
     def plot_continuum(self, **kwargs):
+        """Show the observed intensities, selected samples and both continua."""
         from .plotting import panel
 
         return panel(self, "continuum", **kwargs)
 
     def plot_normalized(self, **kwargs):
+        """Plot normalized flux. Set ``show_uncertainty=True`` to show supplied errors."""
         from .plotting import panel
 
         return panel(self, "normalization", **kwargs)
@@ -179,4 +210,5 @@ class AFSComparison:
         return np.mean(self.reference.continuum_mask == self.other.continuum_mask)
 
     def plot(self, **kwargs):
+        """Plot both fits and their differences on the same wavelength grid."""
         return self.reference.plot_comparison(self.other, **kwargs)

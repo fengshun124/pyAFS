@@ -1,0 +1,5 @@
+sphinx==8.2.3
+pydata-sphinx-theme==0.25.0
+myst-parser==5.2.1
+sphinx-gallery==0.22.1
+jieba==0.42.1

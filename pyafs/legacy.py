@@ -38,19 +38,14 @@ def afs(
     Normalize spectral intensity using the Alpha-shape Fitting to Spectrum (AFS) algorithm.
 
     This implementation extends the original AFS algorithm
-    (Xu et al. 2019, https://iopscience.iop.org/article/10.3847/1538-3881/ab1b47)
+    (`Xu et. al. (2019) <https://doi.org/10.3847/1538-3881/ab1b47>`_)
     with flexible smoothing methods.
     In addition to LOESS smoothing, this method supports scipy's UnivariateSpline interpolation.
 
-    Smoothing parameters are specified using the format `(stage)_smooth_(arg)`, where:
-    - `(stage)` is either `primitive` or `final`
-    - `(arg)` depends on the smoothing method:
-      - LOESS: `frac` (local window fraction), `degree` (polynomial degree)
-      - Spline: `s` (smoothing factor), `k` (spline degree)
-
-    Examples:
-        - `primitive_smooth_frac=0.1` sets the LOESS window fraction for primitive blaze
-        - `final_smooth_s=1e-5` sets the spline smoothing factor for final blaze
+    Prefix smoothing options with ``primitive_smooth_`` or ``final_smooth_``.
+    LOESS accepts ``frac`` (window fraction) and ``degree`` (polynomial degree).
+    Splines accept ``s`` (smoothing factor) and ``k`` (spline degree).
+    For example, ``primitive_smooth_frac=0.1`` sets the initial LOESS span.
 
     :param wvl: Wavelength array or list in Angstroms.
     :param intensity: Spectral intensity array or list.

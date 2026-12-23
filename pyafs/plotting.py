@@ -208,7 +208,25 @@ def pair(r, other, *, labels=None, **kwargs):
 
 
 def plot_comparison(results, *, reference=None, xlim=None, figsize=None):
-    """Overlay labeled fits, with percent continuum and absolute flux differences."""
+    """Compare labeled fits on an identical wavelength grid.
+
+    Parameters
+    ----------
+    results : mapping
+        At least two labels mapped to fitted results.
+    reference : str, optional
+        Reference label. Defaults to the first label in the mapping.
+    xlim : tuple, optional
+        Visible wavelength limits in angstroms.
+    figsize : tuple, optional
+        Figure width and height in inches.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+        Continua, relative differences in percent, normalized fluxes and
+        signed flux differences.
+    """
     if len(results) < 2:
         raise ValueError("Provide at least two labeled results")
     if reference is None:

@@ -1,9 +1,10 @@
 # pyAFS: continuum fitting for échelle spectra
 
 pyAFS estimates the continuum of one échelle order and divides the observed intensity by that continuum.
-It implements Alpha-shape Fitting to Spectrum (AFS), a method by [Xu et al. (2019)](https://iopscience.iop.org/article/10.3847/1538-3881/ab1b47).
+It implements Alpha-shape Fitting to Spectrum (AFS), a method by [Xu et. al. (2019)](https://iopscience.iop.org/article/10.3847/1538-3881/ab1b47).
 
-Start with the [example spectrum](#usage) or read the [user guide](docs/user-guide.md) for instructions on masks, fit diagnostics, and comparisons.
+Start with the [example spectrum](#usage) or read the [user guide](docs/en/user-guide.md) / [中文使用指南](docs/zh-cn/user-guide.md).
+For existing scripts, see [Migration from 0.2](docs/en/migration.md) / [版本迁移](docs/zh-cn/migration.md).
 The pyAFS project is independent of the [original R project](https://github.com/xinxuyale/AFS).
 Report Python issues in this repository.
 
@@ -29,6 +30,20 @@ archivePrefix = {arXiv},
       adsnote = {Provided by the SAO/NASA Astrophysics Data System}
 }
 ```
+
+## Documentation website
+
+Build both editions with Python 3.12 from the repository root:
+
+```sh
+python -m pip install . -r docs/requirements.txt
+sh docs/build.sh
+python docs/check_site.py docs/_build/html
+python -m http.server 8000 --bind 127.0.0.1 --directory docs/_build/html
+```
+
+Open [English](http://127.0.0.1:8000/) or [简体中文](http://127.0.0.1:8000/zh-cn/).
+See [Hosting](docs/en/project.md#hosting) for Read the Docs setup.
 
 ## Installation
 

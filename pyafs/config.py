@@ -7,30 +7,40 @@ from typing import Literal
 
 @dataclass(frozen=True)
 class LoessConfig:
+    """Set the local sample fraction and polynomial degree (1 or 2)."""
+
     span: float = 0.25
     degree: int = 2
 
 
 @dataclass(frozen=True)
 class SplineConfig:
+    """Set the nonnegative spline smoothing factor and degree (1 to 5)."""
+
     s: float | None = None
     degree: int = 3
 
 
 @dataclass(frozen=True)
 class WhittakerConfig:
+    """Penalize first or second differences in pixel space by a positive factor."""
+
     smoothness: float = 1e6
     order: int = 2
 
 
 @dataclass(frozen=True)
 class HampelConfig:
+    """Set the odd window length in pixels and the positive spike threshold."""
+
     window: int = 11
     sigma: float = 6
 
 
 @dataclass(frozen=True)
 class SavgolConfig:
+    """Set the odd window length and polynomial degree for Savitzky-Golay filtering."""
+
     window: int = 7
     degree: int = 2
 
@@ -75,6 +85,13 @@ def _smoother(method, span):
 
 @dataclass(frozen=True)
 class AFSConfig:
+    """Group fitting parameters for reuse across spectral orders.
+
+    Use ``outlier`` and ``denoise`` for filter names or filter configurations.
+    Both smoothing stages accept a method name or a configuration object.
+    ``resolve`` returns a copy with explicit settings for one order.
+    """
+
     mode: Mode = "classic"
     alpha_radius: float | None = None
     quantile: float = 0.95

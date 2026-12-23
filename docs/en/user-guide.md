@@ -6,7 +6,7 @@ Use the experimental enhanced fit to investigate the effects of spike rejection 
 
 ## Fit the example spectrum
 
-Install pyAFS from [this checkout](../README.md#installation). Run the Python examples in order from the repository root.
+[Install pyAFS](index.md#installation). Run the Python examples in order from the repository root.
 
 ```python
 import pandas as pd
@@ -19,7 +19,7 @@ classic = afs(wvl, intensity)
 print(classic)
 ```
 
-For the [example order](../examples/data/ExampleSpectrum.csv), `print(classic)` reports the fit mode and three pixel counts:
+For the {download}`example order <../../examples/data/ExampleSpectrum.csv>`, `print(classic)` reports the fit mode and three pixel counts:
 
 ```text
 AFSResult(mode='classic', pixels=6200, vertices=73, selected=304)
@@ -195,6 +195,6 @@ Keep the input mask and the settings with the exported table to reproduce the fi
 | Empty alpha shape | Increase `alpha_radius`. Check the wavelength units and inspect the input for isolated spikes. |
 | Too few samples for the final fit | Check the mask. Reduce `quantile` if too few pixels qualify. |
 | Nonpositive continuum | Inspect the input intensities and the selected pixels near the order edges. Check the smoothing settings. |
-| Unexpected keyword from a 0.2 script | Use `from pyafs.legacy import afs` to retain the [legacy interface](../examples/afs.ipynb). |
+| Unexpected keyword from a 0.2 script | Use `from pyafs.legacy import afs` to retain the [legacy interface](migration.md). |
 
-For the full comparison with the bundled R example, see [Testing](../README.md#testing).
+For the full comparison with the bundled R example, see [Testing](project.md#testing).
