@@ -1,3 +1,7 @@
+# Observed spectra downloaded separately from the upstream examples.
+/examples/data/ExampleSpectrum.csv
+/examples/data/LabSource.csv
+
 ### VisualStudioCode template
 .vscode/*
 !.vscode/settings.json

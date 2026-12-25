@@ -1,0 +1,6 @@
+<nav class="bd-docs-nav bd-links" aria-label="{{ '文档目录' if language in ('zh_CN', 'zh-CN') else 'Documentation' }}">
+  <div class="bd-toc-item navbar-nav">
+    {{ generate_toctree_html("sidebar", startdepth=0, maxdepth=2,
+                             show_nav_level=1, includehidden=True, titles_only=True) }}
+  </div>
+</nav>

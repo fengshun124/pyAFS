@@ -1,11 +1,9 @@
 """
-Change the quantile · 调整分位数
-================================
+Change the quantile
+===================
 
-Lower the quantile from 0.95 to 0.90. Compare the selected pixel counts
-and the normalized flux around 5010 Å. Both fits use the same envelope.
+Quantiles 0.95 and 0.90 on the example order.
 
-把分位数从 0.95 降至 0.90，比较入选像素数以及 5010 Å 附近的归一化光谱。两次拟合使用同一条上包络线。
 """
 
 from pathlib import Path
@@ -14,13 +12,19 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from pyafs import afs
+from pyafs.datasets import load_example
 
 path = Path("examples/data/ExampleSpectrum.csv")
-if not path.exists():
-    path = Path("../..") / path
-order = pd.read_csv(path)
-reference = afs(order.wv, order.intens)
-lower = afs(order.wv, order.intens, quantile=0.90)
+if not path.is_file():
+    path = next((p / path for p in Path.cwd().parents if (p / path).is_file()), None)
+if path:
+    order = pd.read_csv(path)
+    wvl, flux = order.wv, order.intens
+else:
+    order = load_example()
+    wvl, flux = order.wvl, order.flux
+reference = afs(wvl, flux)
+lower = afs(wvl, flux, quantile=0.90)
 print(reference, lower, sep="\n")
-reference.plot_comparison(lower, labels=("q = 0.95", "q = 0.90"), xlim=(5005, 5015))
+reference.plot_comparison(lower, labels=("q = 0.95", "q = 0.90"), xlim=(5004, 5014))
 plt.show()

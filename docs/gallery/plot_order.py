@@ -1,11 +1,9 @@
 """
-Fit one order · 拟合单个级次
-=============================
+Fit one order
+=============
 
-Follow the upper envelope from the observed spectrum to the final fit.
-The orange lines in the selection panel mark the threshold in each window.
+From upper envelope to normalized flux.
 
-从观测光谱的上包络线开始，逐步查看拟合过程。选点图中的橙色线段标出各窗口的阈值。
 """
 
 from pathlib import Path
@@ -14,12 +12,18 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from pyafs import afs
+from pyafs.datasets import load_example
 
 path = Path("examples/data/ExampleSpectrum.csv")
-if not path.exists():
-    path = Path("../..") / path
-order = pd.read_csv(path)
-fit = afs(order.wv, order.intens)
+if not path.is_file():
+    path = next((p / path for p in Path.cwd().parents if (p / path).is_file()), None)
+if path:
+    order = pd.read_csv(path)
+    wvl, flux = order.wv, order.intens
+else:
+    order = load_example()
+    wvl, flux = order.wvl, order.flux
+fit = afs(wvl, flux)
 print(fit)
 fit.plot_process()
 plt.show()

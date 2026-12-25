@@ -1,50 +1,60 @@
 # 项目信息
 
+pyAFS 是独立的 Python 中阶梯光谱连续谱拟合实现。
+它独立于原始 R 项目。
+
 ## 引用
 
-使用 AFS 方法时，请引用 [Xu et. al. (2019)](https://doi.org/10.3847/1538-3881/ab1b47)，
-*Modeling the Echelle Spectra Continuum with Alpha Shapes and Local Regression Fitting*，
-The Astronomical Journal, 157, 243。
-请在分析记录中注明 pyAFS 的代码版本，并保存 `result.config` 中的参数。
+使用 pyAFS 时，请引用以下论文：
 
-## 相对 0.2 版的变化
+[Xu et al. (2019)](https://doi.org/10.3847/1538-3881/ab1b47),
+<cite lang="en">Modeling the Echelle Spectra Continuum with Alpha Shapes and Local Regression Fitting</cite>,
+The Astronomical Journal, 157, 243.
+
+```latex
+@ARTICLE{2019AJ....157..243X,
+       author = {{Xu}, Xin and {Cisewski-Kehe}, Jessi and {Davis}, Allen B. and {Fischer}, Debra A. and {Brewer}, John M.},
+        title = "{Modeling the Echelle Spectra Continuum with Alpha Shapes and Local Regression Fitting}",
+      journal = {\aj},
+     keywords = {instrumentation: spectrographs, methods: data analysis, methods: statistical, techniques: radial velocities, techniques: spectroscopic, Astrophysics - Instrumentation and Methods for Astrophysics},
+         year = 2019,
+        month = jun,
+       volume = {157},
+       number = {6},
+          eid = {243},
+        pages = {243},
+          doi = {10.3847/1538-3881/ab1b47},
+archivePrefix = {arXiv},
+       eprint = {1904.10065},
+ primaryClass = {astro-ph.IM},
+       adsurl = {https://ui.adsabs.harvard.edu/abs/2019AJ....157..243X},
+      adsnote = {Provided by the SAO/NASA Astrophysics Data System}
+}
+```
+
+请记录 `result.version`、`result.algorithm`、`result.config`、输入光谱和掩码。
+
+## 示例数据
+
+`pyafs.datasets.load_example()` 生成离线合成示例，供快速开始、仓库测试和默认图表示例使用。
+因为未能获得再分发这些观测数据的明确许可，[Xu et al. (2019)](https://doi.org/10.3847/1538-3881/ab1b47) 的原始观测示例文件未随 pyAFS 再分发。
+这些文件保留在固定提交的上游[示例目录](https://github.com/xinxuyale/AFS/tree/1649a86ca2a4cfa3cb5fc68fc6f8037de1284710/examples)中，分别是 [ExampleSpectrum.csv](https://github.com/xinxuyale/AFS/blob/1649a86ca2a4cfa3cb5fc68fc6f8037de1284710/examples/ExampleSpectrum.csv) 和 [LabSource.csv](https://github.com/xinxuyale/AFS/blob/1649a86ca2a4cfa3cb5fc68fc6f8037de1284710/examples/LabSource.csv)。
+两个文件在相同波长网格上各有 6,200 行数据，`wv` 为波长（单位为 Å），`intens` 为流量。
+若要在文档示例和脚本中使用原始观测数据，请在仓库根目录运行以下命令，将它们保存到 `examples/data/`：
+
+```sh
+curl -fLo examples/data/ExampleSpectrum.csv https://raw.githubusercontent.com/xinxuyale/AFS/1649a86ca2a4cfa3cb5fc68fc6f8037de1284710/examples/ExampleSpectrum.csv
+curl -fLo examples/data/LabSource.csv https://raw.githubusercontent.com/xinxuyale/AFS/1649a86ca2a4cfa3cb5fc68fc6f8037de1284710/examples/LabSource.csv
+```
+
+图表示例脚本和 `examples/normalize.py` 在同时找到这两个文件时使用它们，否则回退到合成示例。
+上游仓库将项目许可标为 [GPL v3](https://github.com/xinxuyale/AFS/blob/1649a86ca2a4cfa3cb5fc68fc6f8037de1284710/LICENSE.txt)。
+上游仓库没有明确说明允许再分发观测数据；再次分发观测文件前，请与原论文作者确认。
+PyPI 归档包不包含观测文件。
+
+## 版本变化
 
 `pyafs.afs` 默认使用经典模式，返回 `AFSResult` 对象。
-实验性的增强模式可剔除尖峰、按噪声调整选点阈值，并用 Whittaker 方法平滑连续谱。
+实验性的增强模式可剔除尖峰、按噪声调整选点阈值，并按概率重新加权。
+共同推导见[增强拟合框架](enhanced-framework.md)，结果和基准测试见[增强 AFS](afs/enhanced.md) 与[增强 ALSFS](alsfs/enhanced.md)。
 如需保留 0.2 版的计算方式，请参阅[版本迁移](migration.md)。
-
-## 测试
-
-安装本地代码和 pytest 后，在仓库根目录运行 `python -m pytest`。
-若需与 R 版逐像素比较，请先安装 R 和 `alphahull`，再下载[指定版本的 AFS.R](https://raw.githubusercontent.com/xinxuyale/AFS/1649a86ca2a4cfa3cb5fc68fc6f8037de1284710/functions/AFS.R)。
-以下命令假定文件保存在 `/tmp/AFS.R`：
-
-```sh
-Rscript tests/reference.R /tmp/AFS.R /tmp/afs-reference.csv
-AFS_REFERENCE=/tmp/afs-reference.csv python -m pytest
-```
-
-## 参与开发
-
-请在 [pyAFS 问题跟踪页](https://github.com/fengshun124/pyAFS/issues)提交问题，并附上可复现问题的小段光谱、拟合参数和预期结果。
-修改数值算法时，请增加能复现偏差的测试。修改指南时，请同步更新中英文版本并检查示例。
-
-## 构建与发布
-
-在仓库根目录使用 Python 3.12 构建文档：
-
-```sh
-python -m pip install . -r docs/requirements.txt
-sh docs/build.sh
-python docs/check_site.py docs/_build/html
-python -m http.server 8000 --bind 127.0.0.1 --directory docs/_build/html
-```
-
-中文首页为 `http://127.0.0.1:8000/zh-cn/`，英文首页为 `http://127.0.0.1:8000/`。
-
-1. 将文档和 `.readthedocs.yaml` 推送到准备发布的分支。
-2. 在 [Read the Docs](https://docs.readthedocs.com/platform/stable/intro/add-project.html) 中关联 GitHub，添加 `fengshun124/pyAFS`。
-3. 选择包含构建配置的版本。
-4. 检查构建日志，分别打开已发布的中英文页面。
-
-每个版本都包含两种语言。切换语言后仍停留在对应页面。启用旧标签前，请先确认该版本包含可用的文档构建配置。

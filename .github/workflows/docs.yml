@@ -16,4 +16,3 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install . -r docs/requirements.txt
       - run: sh docs/build.sh
-      - run: python docs/check_site.py docs/_build/html

@@ -1,11 +1,40 @@
 html[data-theme="light"] {
-  --pst-color-primary: #006c76;
-  --pst-color-secondary: #934b10;
+  --pst-color-primary: #57068c;
+  --pst-color-secondary: #7334a1;
+  --guide-code-bg: #f6f6f8;
+  --guide-active: #f3ecfa;
 }
 html[data-theme="dark"] {
-  --pst-color-primary: #72d4d4;
-  --pst-color-secondary: #ffc084;
+  --pst-color-primary: #d5abff;
+  --pst-color-secondary: #e3c9fc;
+  --guide-code-bg: #23222a;
+  --guide-active: #362943;
 }
+.bd-header { border-bottom: 1px solid var(--pst-color-border); }
+.bd-header .navbar-brand { font-weight: 750; color: var(--pst-color-primary); }
+.bd-sidebar-primary .bd-links li > a {
+  border-radius: .35rem;
+  padding: .45rem .75rem;
+  font-weight: 500;
+}
+.bd-sidebar-primary .bd-links li.current > a {
+  background: var(--guide-active);
+  color: var(--pst-color-primary);
+  font-weight: 650;
+}
+.bd-article { line-height: 1.7; }
+.bd-article h1 { font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 750; }
+.bd-article h2 { margin-top: 2rem; font-size: 1.8rem; font-weight: 700; }
+.bd-article h3 { font-size: 1.35rem; font-weight: 650; }
+.bd-article div.highlight pre {
+  background: var(--guide-code-bg);
+  border-radius: .5rem;
+  line-height: 1.6;
+  padding: 1rem;
+}
+.bd-article .admonition { border-radius: .4rem; box-shadow: none; }
+.bd-article .admonition.tip { border-left-color: var(--pst-color-success); }
+.bd-article table { font-size: .95rem; }
 .edition { white-space: nowrap; font-weight: 600; padding-inline: .45rem; }
 html:lang(zh) article { line-height: 1.85; }
 article .sig { overflow-wrap: anywhere; }

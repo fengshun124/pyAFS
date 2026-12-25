@@ -1,23 +1,47 @@
 # 从 pyAFS 0.2 迁移
 
+若要沿用旧接口，请在仓库根目录运行 `python -m pip install ".[legacy]"`。
+1.0 发布后也可安装 `"pyafs-astro[legacy]>=1.0"`。
+`legacy` 可选依赖包含 `alphashape` 和 `shapely`。
+旧版的离群值剔除和局部回归都需要可选的 `loess` 包。
+该包的许可仅允许非商业用途并禁止再分发代码，因此不会自动安装。
+请先查阅 [`loess` 的许可](https://pypi.org/project/loess/)，再手动安装，例如运行 `python -m pip install loess`。
+若不安装 `loess`，请同时设置 `is_remove_outliers=False`、`primitive_blaze_smoothing="spline"` 和 `final_blaze_smoothing="spline"`。这些设置会改变拟合结果。
+兼容接口保留旧参数、默认值和字典返回值，数值计算由 pyAFS 核心模块完成。
+
+在 1.0 中，两个函数的第三个位置参数都表示观测流量的不确定度。用过预览版的用户请将调用改为 `alsfs(x, y, err, lab_flux=lab)`。复现拟合时，使用原始输入、掩码和 `config=result.config`。1.0 新接口统一使用 `flux`、`flux_err` 和 `lab_flux`；只有 `pyafs.legacy` 保留 0.2 版的 `intensity`、`intensity_err` 和 `norm_intensity` 等名称。
+
 ## 保留原有分析结果
 
-升级前，选一个有代表性的级次，保存输入数据、拟合参数、连续谱和归一化光谱。记下 pyAFS 和依赖包的版本。
-如果要复现已发表的结果，建议先保留原有算法。安装当前代码后，只需替换导入语句：
+升级前，选一个有代表性的级次，保存输入数据、拟合参数、连续谱和归一化流量。
+记下 pyAFS 和依赖包的版本。
+如果要复现已发表的结果，建议先保留原有算法。
+安装当前版本后，只需替换导入语句：
 
 ```python
 from pyafs.legacy import afs
 ```
 
-原来的调用参数无需修改。旧接口仍然返回字典，默认参数、绘图方式和调试表列名均保持不变。
+原来的调用参数无需修改。
+旧接口仍然返回字典，默认参数、绘图方式和调试表列名均保持不变。
 先用保存的结果核对这个级次，再批量处理其余级次。
+
+```{warning}
+因为 `alphashape` 仍使用已弃用的 `numpy.matrix` 接口，0.2 兼容路径可能发出 NumPy 的 `PendingDeprecationWarning`。
+pyAFS 1.0 保留旧版依赖的现有调用，也不屏蔽这些警告。
+这些警告在 1.0 中已知，替换这些已弃用的 NumPy 操作留待后续旧版维护版本。
+若需要无警告运行，请使用当前接口。
+```
 
 ## 改用新接口
 
-`pyafs.afs` 现在默认使用经典模式。即使旧脚本能直接运行，拟合出的连续谱也可能不同。
-默认半径从波长跨度的 1/10 改为 1/6。经典模式默认不剔除尖峰，保留恰好达到分位数阈值的像素，并在输入波长处直接计算最终回归值。
+`pyafs.afs` 现在默认使用经典模式。
+即使旧脚本能直接运行，拟合出的连续谱也可能不同。
+默认半径从波长跨度的 1/10 改为 1/6。
+经典模式默认不剔除尖峰，保留恰好达到分位数阈值的像素，并在输入波长处直接计算最终回归值。
 
-只有 `wvl`、`intensity` 和 `intensity_err` 可以按位置传入。其余参数请写明名称。
+只有 `wvl`、`flux` 和 `flux_err` 可以按位置传入。
+其余参数请写明名称。
 
 | 旧参数 | 新参数 | 注意事项 |
 | --- | --- | --- |
@@ -32,11 +56,13 @@ from pyafs.legacy import afs
 | `is_include_intersections=True` | `include_vertices=True` | 旧接口只保留同时满足两个条件的像素。新接口将所有顶点加入已选像素。 |
 | `plot="figures"` | `plot="figures"` | 新接口保存一张过程图。若需分开保存，请分别调用各阶段的绘图方法。 |
 
-即使显式指定旧参数，也不能保证新算法与旧算法的结果完全一致。
+尖峰剔除和顶点选取会改变进入最终回归的像素。即使逐一对应旧参数，也不能保证新算法与旧算法的结果完全一致。
 
 ## 用同一个级次比较结果
 
-以下示例沿用旧版笔记本的设置，关闭异常值剔除。核对自己的分析时，请换成原脚本的参数。
+以下示例沿用旧版笔记本的设置，关闭异常值剔除。
+按[示例数据](project.md#示例数据)的说明，把上游观测文件获取到 `examples/data/` 后再运行。
+核对自己的分析时，请换成原脚本的参数。
 
 ```python
 import numpy as np
@@ -50,14 +76,16 @@ old = legacy_afs(x, y, is_remove_outliers=False)
 new = afs(x, y, mode="classic")
 delta = new.norm_flux - old["norm_intensity"]
 print("归一化流量差的均方根：", np.sqrt(np.mean(delta**2)))
-print("连续谱最大相对偏差（%）：",
-      np.max(np.abs(100 * (new.blaze / old["blaze"] - 1))))
+print("连续谱最大相对偏差（%）：", np.max(np.abs(100 * (new.blaze / old["blaze"] - 1))))
 ```
 
-按上述设置拟合示例光谱，归一化流量差的均方根为 0.0111。以旧版连续谱为基准，逐像素计算的最大相对偏差为 6.18%。
-这些数值只适用于这个级次和这组参数。请根据自己的测量需求设定容差。
+按上述设置拟合示例光谱，归一化流量差的均方根为 0.0111。
+以旧版连续谱为基准，逐像素计算的最大相对偏差为 6.18%。
+这些数值只适用于这个级次和这组参数。
+请根据自己的测量需求设定容差。
 
-比较新旧接口时，请直接使用数组。`new.compare()` 只接受波长网格相同的另一个 `AFSResult`。
+比较新旧接口时，请直接使用数组。
+`new.compare()` 只接受波长网格相同的另一个 `AFSResult`。
 检查谱线深度、等值宽度和级次两端的差异是否在研究允许的误差范围内。
 建议另做一次增强模式的比较，以便区分滤波带来的影响。
 
@@ -70,8 +98,9 @@ print("连续谱最大相对偏差（%）：",
 | `old["norm_intensity_err"]` | `new.norm_flux_err`，未提供输入不确定度时为 `None` |
 | `old["debug"]` | `new.diagnostics` 或 `new.to_dataframe(include_diagnostics=True)` |
 
-如果存在相应数据，新结果仍可通过上述字典键读取。请检查依赖调试表的代码。
-在新的[导出表](user-guide.md)中，初始连续谱和最终连续谱都使用原始强度单位。
+新结果可通过属性或字典键读取 `norm_flux` 和 `blaze`，以及提供不确定度时的 `norm_flux_err`。字典键 `debug` 返回 `to_dataframe(include_diagnostics=True)`；中间数组请通过属性 `diagnostics` 读取。0.2 字典键只在 `pyafs.legacy` 的旧接口中保留。
+请检查依赖调试表的代码。
+在新的[导出表](user-guide.md)中，初始连续谱和最终连续谱都使用原始流量单位。
 
 若两次回归使用不同的邻域比例，请用配置对象统一传入算法参数：
 
@@ -83,5 +112,5 @@ settings = AFSConfig(
     final_smoothing=LoessConfig(span=0.20),
 )
 trial = afs(x, y, config=settings)
-new.plot_comparison(trial, labels=("Classic", "Separate spans"))
+new.plot_comparison(trial, labels=("0.25 / 0.25", "0.30 / 0.20"))
 ```
