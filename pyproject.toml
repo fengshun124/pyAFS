@@ -28,7 +28,7 @@ dev = ["pytest>=8", "ruff", "build", "twine"]
 [project.urls]
 Homepage = "https://github.com/fengshun124/pyAFS"
 Repository = "https://github.com/fengshun124/pyAFS"
-Documentation = "https://github.com/fengshun124/pyAFS/blob/main/docs/en/index.md"
+Documentation = "https://fengshun124.github.io/pyAFS/"
 Issues = "https://github.com/fengshun124/pyAFS/issues"
 Changelog = "https://github.com/fengshun124/pyAFS/blob/main/CHANGELOG.md"
 

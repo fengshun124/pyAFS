@@ -1,6 +1,6 @@
 # Migrate from pyAFS 0.2
 
-For the 0.2 interface, install `python -m pip install ".[legacy]"` from the repository root, or use `"pyafs-astro[legacy]>=1.0"` after publication.
+For the 0.2 interface, run `python -m pip install ".[legacy]"` from the repository root. The equivalent PyPI requirement is `pyafs-astro[legacy]>=1.0`.
 The `legacy` extra provides `alphashape` and `shapely`.
 Legacy outlier removal and LOESS smoothing both use the optional `loess` package.
 Its [license](https://pypi.org/project/loess/) permits noncommercial use only and prohibits redistribution of its code. Review the terms before installing it manually with `python -m pip install loess`.
