@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "Please cite pyAFS and the original method by Xu et al. (2019)."
+title: "pyAFS: continuum fitting for échelle spectra"
+type: software
+version: "1.0.0"
+authors:
+  - family-names: Wang
+    given-names: Yifan
+repository-code: "https://github.com/fengshun124/pyAFS"
+license: GPL-3.0-or-later
+references:
+  - type: article
+    title: Modeling the Echelle Spectra Continuum with Alpha Shapes and Local Regression Fitting
+    authors:
+      - {family-names: Xu, given-names: Xin}
+      - {family-names: Cisewski-Kehe, given-names: Jessi}
+      - {family-names: Davis, given-names: Allen B.}
+      - {family-names: Fischer, given-names: Debra A.}
+      - {family-names: Brewer, given-names: John M.}
+    journal: The Astronomical Journal
+    year: 2019
+    volume: 157
+    doi: "10.3847/1538-3881/ab1b47"
