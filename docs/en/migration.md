@@ -11,7 +11,11 @@ Its [license](https://pypi.org/project/loess/) permits noncommercial use only an
 To run without `loess`, set `is_remove_outliers=False`, `primitive_blaze_smoothing="spline"` and `final_blaze_smoothing="spline"` together. These settings change the fit.
 The compatibility interface keeps the old arguments, defaults, and dictionary result; numerical work runs through pyAFS's core modules.
 
-For 1.0, the third positional argument of either method is the science uncertainty. Update any preview scripts to use `alsfs(x, y, err, lab_flux=lab)`. Keep the original arrays and mask to replay a fit with `config=result.config`. The 1.0 modern API uses `flux`, `flux_err` and `lab_flux` throughout; only `pyafs.legacy` retains the 0.2 `intensity` names.
+## Using the 1.0 API
+
+Both `afs` and `alsfs` take the uncertainty in the observed flux as their third positional argument. Pass the laboratory flux by name: `alsfs(x, y, err, lab_flux=lab)`.
+The 1.0 API uses `flux`, `flux_err` and `lab_flux`. Only `pyafs.legacy` retains the 0.2 `intensity` names.
+To repeat a fit, keep the original input arrays and mask and pass `config=result.config`.
 
 ## Preserve an existing analysis
 

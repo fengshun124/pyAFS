@@ -3,6 +3,7 @@ message: "Please cite pyAFS and the original method by Xu et al. (2019)."
 title: "pyAFS: continuum fitting for échelle spectra"
 type: software
 version: "1.0.0"
+date-released: 2026-12-25
 authors:
   - family-names: Wang
     given-names: Yifan

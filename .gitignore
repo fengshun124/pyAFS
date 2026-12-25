@@ -1,3 +1,8 @@
+# Local publishing credentials
+.pypirc
+pypi-token
+.pypi-token
+
 # Observed spectra downloaded separately from the upstream examples.
 /examples/data/ExampleSpectrum.csv
 /examples/data/LabSource.csv

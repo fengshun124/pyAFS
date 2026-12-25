@@ -37,13 +37,14 @@ pyAFS 提供两种方法：
 ## 安装
 
 pyAFS 1.0 需要 **Python 3.11 或更高版本**，默认包含绘图功能。
-从源码安装时，请在仓库根目录运行：
+从 PyPI 安装或升级 pyAFS，请运行：
 
 ```sh
-python -m pip install .
+python -m pip install --upgrade "pyafs-astro>=1.0"
 ```
 
-从 PyPI 安装时，请运行 `python -m pip install "pyafs-astro>=1.0"`。如果所用的软件源只提供 0.2 版，请按上面的步骤从源码安装。
+如果选择从源码安装，请在仓库根目录运行 `python -m pip install .`。
+
 1.0 版更改了默认拟合算法和返回类型。如果你正在使用 0.2 版，请先阅读[迁移指南](migration.md)，再用新版本重新分析数据。
 
 ## 快速开始

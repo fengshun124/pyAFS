@@ -38,13 +38,14 @@ Each method has two modes:
 ## Installation
 
 pyAFS 1.0 requires **Python 3.11 or later** and includes plotting support.
-To install from source, run this command from the repository root:
+To install or upgrade from PyPI, run:
 
 ```sh
-python -m pip install .
+python -m pip install --upgrade "pyafs-astro>=1.0"
 ```
 
-To install from PyPI, run `python -m pip install "pyafs-astro>=1.0"`. If your package index only offers 0.2, install from source.
+To install from source, run `python -m pip install .` from the repository root.
+
 If you already use 0.2, see the [migration guide](migration.md) before rerunning your analysis. The default fit and return type have changed.
 
 ## Quick start

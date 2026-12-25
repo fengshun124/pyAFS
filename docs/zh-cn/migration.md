@@ -12,7 +12,11 @@ pyAFS 1.0 需要 Python 3.11 或更高版本。要沿用 0.2 版接口，请选�
 若不安装 `loess`，请同时设置 `is_remove_outliers=False`、`primitive_blaze_smoothing="spline"` 和 `final_blaze_smoothing="spline"`。这些设置会改变拟合结果。
 兼容接口保留旧参数、默认值和字典返回值，数值计算由 pyAFS 核心模块完成。
 
-在 1.0 中，两个函数的第三个位置参数都表示观测流量的不确定度。用过预览版的用户请将调用改为 `alsfs(x, y, err, lab_flux=lab)`。复现拟合时，使用原始输入、掩码和 `config=result.config`。1.0 新接口统一使用 `flux`、`flux_err` 和 `lab_flux`；只有 `pyafs.legacy` 保留 0.2 版的 `intensity`、`intensity_err` 和 `norm_intensity` 等名称。
+## 使用 1.0 版接口
+
+`afs` 和 `alsfs` 的第三个位置参数都表示观测流量的不确定度。调用 `alsfs` 时，请用关键字参数传入实验室光源的流量：`alsfs(x, y, err, lab_flux=lab)`。
+1.0 版接口使用 `flux`、`flux_err` 和 `lab_flux`。只有 `pyafs.legacy` 保留了 0.2 版的 `intensity`、`intensity_err` 和 `norm_intensity` 等名称。
+要复现拟合结果，请使用原来的输入数组和掩码，并传入 `config=result.config`。
 
 ## 保留原有分析结果
 

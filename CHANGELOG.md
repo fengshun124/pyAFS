@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (release candidate)
+## 1.0.0 (2026-12-25)
 
 - pyAFS now requires Python 3.11 or later and Pillow 13.0.0 or later. The default installation includes plotting support.
 - `pyafs.afs` now returns `AFSResult` with normalized flux, continuum, masks, diagnostics, plots, comparisons and table export. The default algorithm and numerical results differ from 0.2.

@@ -16,15 +16,13 @@ pyAFS is an independent Python implementation of the [original R methods](https:
 ## Installation
 
 pyAFS 1.0 requires **Python 3.11 or later** and includes plotting support.
-To install the version in this repository, run `python -m pip install .` from the repository root.
-
-To install or upgrade from PyPI, specify the minimum version used by the examples:
+To install or upgrade from PyPI, run:
 
 ```sh
 python -m pip install --upgrade "pyafs-astro>=1.0"
 ```
 
-If your package index only offers 0.2, use the source installation above.
+To install from source, run `python -m pip install .` from the repository root.
 
 **Upgrading from 0.2?** The default fit and return type have changed. See the [migration guide](https://fengshun124.github.io/pyAFS/migration.html) before rerunning an existing analysis.
 
