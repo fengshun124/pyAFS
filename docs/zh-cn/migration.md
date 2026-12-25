@@ -1,7 +1,10 @@
 # 从 pyAFS 0.2 迁移
 
-若要沿用旧接口，请在仓库根目录运行 `python -m pip install ".[legacy]"`。
-从 PyPI 安装时，对应的依赖项为 `pyafs-astro[legacy]>=1.0`。
+pyAFS 1.0 需要 Python 3.11 或更高版本。要沿用 0.2 版接口，请选择以下一种方式安装 `legacy` 可选依赖：
+
+- 从源码安装：在仓库根目录运行 `python -m pip install ".[legacy]"`。
+- 从 PyPI 安装：运行 `python -m pip install "pyafs-astro[legacy]>=1.0"`。
+
 `legacy` 可选依赖包含 `alphashape` 和 `shapely`。
 旧版的离群值剔除和局部回归都需要可选的 `loess` 包。
 该包的许可仅允许非商业用途并禁止再分发代码，因此不会自动安装。

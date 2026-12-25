@@ -1,4 +1,6 @@
-sphinx==8.2.3
+sphinx==9.2.0
+docutils==0.23.2
+pillow==13.0.0
 pydata-sphinx-theme==0.25.0
 myst-parser==5.2.1
 sphinx-gallery==0.22.1

@@ -2,7 +2,7 @@
 
 pyAFS fits one échelle order at a time.
 Start with `afs` for a science spectrum or `alsfs` for a matched science and laboratory pair.
-Both default to the classic method.
+Both use classic mode by default. pyAFS 1.0 requires Python 3.11 or later and includes plotting support.
 Try the [offline example](README.md#quick-start) before using your own spectra.
 
 ## Upgrading from 0.2
@@ -10,7 +10,7 @@ Try the [offline example](README.md#quick-start) before using your own spectra.
 The default AFS implementation changed.
 To reproduce older work, follow the [migration guide](docs/en/migration.md).
 For 1.0, call `alsfs(wvl, flux, flux_err, lab_flux=lab)` to keep measurement errors and laboratory values distinct.
-The v1 modern API standardizes on spectral flux terminology; 0.2 compatibility names remain only in `pyafs.legacy`.
+The 1.0 API uses `flux` and `flux_err`. Existing scripts that use `intensity` and `intensity_err` can import `afs` from `pyafs.legacy`.
 
 The 0.2 compatibility interface requires the `legacy` extra, which provides `alphashape` and `shapely`.
 Its outlier removal and LOESS smoothing also need `loess`, installed manually after reviewing its noncommercial, no-redistribution license.

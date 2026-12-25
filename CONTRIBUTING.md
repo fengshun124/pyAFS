@@ -1,6 +1,6 @@
 # Contributing to pyAFS
 
-Use a fresh Python 3.12 environment. From the repository root:
+pyAFS runs on Python 3.11 and later. To run the tests and build both documentation editions, use a fresh **Python 3.13** environment to match CI. From the repository root, run:
 
 ```sh
 python -m pip install -e ".[dev]" -r docs/requirements.txt
@@ -8,11 +8,11 @@ python -m pytest -q
 sh docs/build.sh
 ```
 
-Repeat the core tests in a separate environment with `.[dev,legacy]` to check optional legacy dependency handling.
-The `legacy` extra installs `alphashape` and `shapely` but not `loess`, and the tests assert the missing-`loess` message.
-The legacy environment also exercises both spline stages with outlier removal disabled.
-To exercise the legacy LOESS fit, review the [legacy dependency terms](docs/en/migration.md) and install `loess` manually in that environment before rerunning the tests.
-The core environment tests the missing-extra message.
+Open `docs/_build/html/index.html` for English or `docs/_build/html/zh-cn/index.html` for Simplified Chinese.
+
+The default test run checks the error message for missing legacy dependencies. In a second environment, run `python -m pip install -e ".[dev,legacy]"` and repeat the tests. This checks both spline stages with outlier removal disabled and verifies the message shown when `loess` is missing.
+
+To test legacy LOESS, review the [dependency terms](docs/en/migration.md), install `loess` manually in the second environment and rerun the tests.
 
 Include a regression test with each behavior change. Describe numerical differences, keep experimental work opt-in, and update the English and Simplified Chinese pages together. Keep figure labels and citations in English. Use the shared 300 DPI plotting style with inward ticks and DejaVu Sans Mono.
 
@@ -79,8 +79,9 @@ The reference scripts trace the original R functions without altering the fit.
 
 ## Local release checks
 
-Keep versions aligned in `pyproject.toml`, `pyafs/_version.py`, `CITATION.cff` and the example test. Build in a clean checkout with `python -m build` and run `python -m twine check --strict dist/*`. Install each archive into a fresh environment with pytest and run `python -I -m pytest --import-mode=importlib -q` from the repository root. Check that the README example works outside the checkout.
+1. Check that `pyproject.toml`, `pyafs/_version.py`, `CITATION.cff` and the offline example test specify the same version.
+2. In a clean checkout, run `python -m build` and `python -m twine check --strict dist/*`.
+3. Install the wheel and source archive in separate fresh environments with pytest. In each environment, run `python -I -m pytest --import-mode=importlib -q` from the repository root.
+4. Run the README example outside the checkout to verify the installed package.
 
-The Package workflow builds both archives and tests the wheel with and without the `legacy` extra (without `loess`) on Python 3.10–3.14.
-Manual dispatch runs the same checks.
-The workflow has read-only repository access and no publishing step.
+The Package workflow tests the source archive on Python 3.13. On each Python version from 3.11 through 3.14, it tests the wheel twice: once with the default dependencies and once with the `legacy` extra. CI omits `loess`. You can run the same checks manually from GitHub Actions. Publishing to PyPI is a separate step.

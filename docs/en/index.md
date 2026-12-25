@@ -26,8 +26,8 @@ pyAFS provides two methods:
 Each method has two modes:
 
 - **Classic** reproduces the method of [Xu et al. (2019)](https://doi.org/10.3847/1538-3881/ab1b47) and is the default.
-- **Enhanced** is new experimental work that rejects narrow spikes and reduces the bias from selecting only bright pixels.
-  Each method page derives the enhanced algorithm and reports its benchmark results and limitations.
+- **Enhanced** is experimental. It rejects narrow spikes and aims to reduce the bias that arises when the fit favors high-flux pixels.
+  In [simulations](enhanced-framework.md), both methods gave smaller continuum errors for well-separated lines in enhanced mode, but larger errors in crowded spectra.
 
 ## Choose a starting point
 
@@ -37,12 +37,15 @@ Each method has two modes:
 
 ## Installation
 
-pyAFS requires Python 3.10 or later.
-From the repository root, install the revision that matches this documentation:
+pyAFS 1.0 requires **Python 3.11 or later** and includes plotting support.
+To install from source, run this command from the repository root:
 
 ```sh
 python -m pip install .
 ```
+
+To install from PyPI, run `python -m pip install "pyafs-astro>=1.0"`. If your package index only offers 0.2, install from source.
+If you already use 0.2, see the [migration guide](migration.md) before rerunning your analysis. The default fit and return type have changed.
 
 ## Quick start
 

@@ -2,6 +2,7 @@
 
 ## 1.0.0 (release candidate)
 
+- pyAFS now requires Python 3.11 or later and Pillow 13.0.0 or later. The default installation includes plotting support.
 - `pyafs.afs` now returns `AFSResult` with normalized flux, continuum, masks, diagnostics, plots, comparisons and table export. The default algorithm and numerical results differ from 0.2.
 - `pyafs.alsfs` fits a matching laboratory reference. Pass `lab_flux` by name. Both methods reserve the third positional argument for science uncertainties.
 - ALSFS scales both spectra using valid pixels only. Classic ALSFS warns and returns its best fit if the optimizer reaches the evaluation limit.
