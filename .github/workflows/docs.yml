@@ -16,3 +16,28 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install . -r docs/requirements.txt
       - run: sh docs/build.sh
+      - name: Verify both documentation entry points
+        run: |
+          test -s docs/_build/html/index.html
+          test -s docs/_build/html/zh-cn/index.html
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: docs/_build/html
+
+  deploy:
+    needs: sphinx
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
