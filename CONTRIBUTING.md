@@ -18,11 +18,37 @@ Include a regression test with each behavior change. Describe numerical differen
 
 ## Terminology
 
-Keep the public English API names exact (`wvl`, `flux`, `flux_err`, `lab_flux`, `norm_flux`, `norm_flux_err`, and `norm_flux_*` comparison attributes).
-Use the validated Chinese terms consistently: `flux` → 流量, `normalized flux` → 归一化流量, `continuum` → 连续谱, `equivalent width` → 等值宽度, `line profile` → 谱线轮廓, `resolving power` → 分辨本领, `normalization` → 归一化, `échelle spectrum` → 中阶梯光谱, `blend line` → 混合谱线, and `line blending` → 谱线混合. Render `unblended lines` as 未受混合影响的谱线.
-These follow the [NADC term for flux (流量)](https://nadc.china-vo.org/astrodict/termdetails?id=9580), the [NADC term for equivalent width (等值宽度)](https://nadc.china-vo.org/astrodict/termdetails?id=8954), and the `flux` convention used by [Astropy/specutils](https://docs.astropy.org/projects/specutils/en/stable/fitting.html).
-Do not replace these choices with alternatives such as 强度, 通量, 等效宽度, or 中阶梯光栅光谱, even when another phrasing reads more smoothly.
-The 0.2 interface in `pyafs.legacy` keeps its original `intensity`, `intensity_err`, `norm_intensity`, and `norm_intensity_err` names.
+### English and Simplified Chinese
+
+Use the following terms in the guides, examples and API descriptions. The numbered links refer to entries in the National Astronomical Data Center (NADC) [*Astronomical Terms* (天文学名词)](https://nadc.china-vo.org/astrodict/). Where an entry lists several translations, the table gives the preferred form for pyAFS.
+
+| English term | Preferred Simplified Chinese | Source | Usage in pyAFS |
+| --- | --- | --- | --- |
+| échelle spectrum | 中阶梯光谱 | [NADC 8457](https://nadc.china-vo.org/astrodict/termdetails?id=8457) | Use 中阶梯光谱 for the spectrum. Avoid 中阶梯光栅光谱. |
+| resolving power | 分辨本领 | [NADC 16377](https://nadc.china-vo.org/astrodict/termdetails?id=16377) | The instrument parameter `resolving_power`. |
+| flux | 流量 | [NADC 9580](https://nadc.china-vo.org/astrodict/termdetails?id=9580) | Use 流量 for `flux` and `lab_flux`. Avoid 强度 and 通量 for these quantities. |
+| continuum | 连续谱 | [NADC 7079](https://nadc.china-vo.org/astrodict/termdetails?id=7079) | NADC also lists 连续区. Use 连续谱 for the fitted curve. |
+| normalization | 归一化 | [NADC 13732](https://nadc.china-vo.org/astrodict/termdetails?id=13732) | Division of the observed flux by the fitted continuum. |
+| normalized flux | 归一化流量 | pyAFS convention, combining [归一化](https://nadc.china-vo.org/astrodict/termdetails?id=13732) and [流量](https://nadc.china-vo.org/astrodict/termdetails?id=9580) | The result `norm_flux` equals `flux / blaze`. |
+| line profile | 谱线轮廓 | [NADC 11927](https://nadc.china-vo.org/astrodict/termdetails?id=11927) | The shape of a spectral line as a function of wavelength. |
+| equivalent width | 等值宽度 | [NADC 8954](https://nadc.china-vo.org/astrodict/termdetails?id=8954) | Abbreviate as EW after first use. Avoid 等效宽度. |
+| blend line | 混合谱线 | [NADC 5962](https://nadc.china-vo.org/astrodict/termdetails?id=5962) | The observed feature formed by overlapping lines. |
+| line blending | 谱线混合 | [NADC 11904](https://nadc.china-vo.org/astrodict/termdetails?id=11904) | The overlap of spectral lines. |
+| unblended lines | 未受混合影响的谱线 | pyAFS descriptive translation based on [谱线混合](https://nadc.china-vo.org/astrodict/termdetails?id=11904) | Use for lines unaffected by overlap with neighboring lines. |
+
+### API identifiers
+
+Keep identifiers in English in both editions. The choice of `flux` follows the [Astropy specutils `Spectrum` interface](https://specutils.readthedocs.io/en/stable/api/specutils.Spectrum.html). The table maps the names used in the [0.2 compatibility interface](pyafs/legacy.py) to the [1.0 fitting interface](pyafs/afs.py) and [result attributes](pyafs/result.py).
+
+| Quantity | pyAFS 1.0 | `pyafs.legacy` (0.2) |
+| --- | --- | --- |
+| Wavelength | `wvl` | `wvl` |
+| Observed flux | `flux` | `intensity` |
+| Flux uncertainty | `flux_err` | `intensity_err` |
+| Laboratory flux | `lab_flux` (ALSFS only) | — |
+| Normalized flux | `norm_flux` | `norm_intensity` |
+| Normalized flux uncertainty | `norm_flux_err` | `norm_intensity_err` |
+| Normalized flux comparison | `norm_flux_difference`, `norm_flux_rms` | — |
 
 ## Reproduce the scientific checks
 
