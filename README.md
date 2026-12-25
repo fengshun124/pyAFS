@@ -2,7 +2,7 @@
 
 [![English documentation](https://img.shields.io/badge/docs-English-0072B2)](https://fengshun124.github.io/pyAFS/)
 [![简体中文文档](https://img.shields.io/badge/docs-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-0072B2)](https://fengshun124.github.io/pyAFS/zh-cn/)
-[![Documentation build and deployment](https://github.com/fengshun124/pyAFS/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/fengshun124/pyAFS/actions/workflows/docs.yml)
+[![Original paper: Xu et al. (2019)](https://img.shields.io/badge/paper-Xu%20et%20al.%20%282019%29-79529E)](https://doi.org/10.3847/1538-3881/ab1b47)
 
 pyAFS fits the continuum of an échelle spectrum one order at a time. Give it wavelengths and observed flux, and it returns the fitted continuum and normalized flux on the original wavelength grid.
 
@@ -59,6 +59,8 @@ Install the `legacy` extra with `python -m pip install ".[legacy]"` from the rep
 Legacy outlier removal and LOESS smoothing require a separate installation of `loess`. Its [license](https://pypi.org/project/loess/) permits noncommercial use only and prohibits redistribution of its code. Review the terms before installing it.
 
 ## Documentation
+
+[![Documentation build and deployment](https://github.com/fengshun124/pyAFS/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/fengshun124/pyAFS/actions/workflows/docs.yml)
 
 - [User guide](https://fengshun124.github.io/pyAFS/user-guide.html) · [API](https://fengshun124.github.io/pyAFS/api.html) · [Migration](https://fengshun124.github.io/pyAFS/migration.html)
 - [Executable examples](https://fengshun124.github.io/pyAFS/examples/index.html)
