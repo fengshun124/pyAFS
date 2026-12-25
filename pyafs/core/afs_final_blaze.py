@@ -1,18 +1,16 @@
-from typing import Union
-
 import pandas as pd
 
-from pyafs.graphics.norm_blaze import plot_afs_final_norm_spec
-from pyafs.graphics.spec import plot_norm_spec_compare
 from pyafs.core.interpolate import interpolate_intensity
 from pyafs.core.smooth import SMOOTHING_METHODS, smooth_intensity
+from pyafs.graphics.norm_blaze import plot_afs_final_norm_spec
+from pyafs.graphics.spec import plot_norm_spec_compare
 
 
 def calc_final_norm_intensity(
     spec_df: pd.DataFrame,
     is_include_intersections: bool = False,
     smoothing_method: SMOOTHING_METHODS = "loess",
-    debug: Union[bool, str] = False,
+    debug: bool | str = False,
     **kwargs,
 ) -> pd.DataFrame:
     """Calculate the final normalised intensity of the spectrum."""

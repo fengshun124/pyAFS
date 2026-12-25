@@ -1,5 +1,3 @@
-from typing import Tuple, Union
-
 import pandas as pd
 from alphashape import alphashape
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
@@ -10,8 +8,8 @@ from pyafs.graphics.alpha_shape import plot_alpha_shape
 def calc_alpha_shape_upper_boundary(
     spec_df: pd.DataFrame,
     alpha_radius: float,
-    plot: Union[bool, str] = False,
-) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    plot: bool | str = False,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Calculate the upper boundary of the alpha shape (tilde_AS_alpha)."""
     spec_df = spec_df.copy()
     cleanup_spec_df = spec_df[~spec_df["is_outlier"]].copy()
@@ -28,14 +26,15 @@ def calc_alpha_shape_upper_boundary(
     )
 
     # convert the alpha shape to a dataframe
+    alpha_shape_points = []
     if isinstance(alpha_shape, Polygon):
         alpha_shape_points = list(alpha_shape.exterior.coords)
     elif isinstance(alpha_shape, MultiPolygon):
         alpha_shape_points = [
             coord for polygon in alpha_shape.geoms for coord in polygon.exterior.coords
         ]
-    else:
-        raise ValueError(f"Empty alpha-shape or unexpected type: {type(alpha_shape)}")
+    if not alpha_shape_points:
+        raise ValueError("The alpha shape has no polygonal boundary")
     alpha_shape_df = pd.DataFrame(
         alpha_shape_points, columns=["wvl", "scaled_intensity"]
     )

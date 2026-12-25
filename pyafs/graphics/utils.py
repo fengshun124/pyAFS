@@ -3,12 +3,18 @@ from itertools import product
 
 import matplotlib.pyplot as plt
 
+from pyafs._plot_style import FIGURE_DPI, style_axis
+
 
 def export_figure(
     figure: plt.Figure,
-    filename: str = None,
+    filename: str | None = None,
 ) -> None:
     """Show or save the figure."""
+    for ax in figure.axes:
+        style_axis(ax)
+    for label in figure.texts:
+        label.set_fontfamily("DejaVu Sans Mono")
     if filename is None:
         if len(figure.axes) == 1:
             plt.tight_layout()
@@ -16,7 +22,7 @@ def export_figure(
     else:
         if not os.path.isdir(os.path.dirname(filename)):
             os.makedirs(os.path.dirname(filename))
-        figure.savefig(filename, bbox_inches="tight")
+        figure.savefig(filename, bbox_inches="tight", dpi=FIGURE_DPI)
 
 
 def set_axis_ticks(
@@ -36,16 +42,16 @@ def set_axis_ticks(
         locals()[f"{prefix}{suffix}"] = locals()[f"{prefix}{suffix}"].lower()
 
     x_tick_label_pos_dict = {
-        "top": dict(labeltop=True, labelbottom=False),
-        "bottom": dict(labeltop=False, labelbottom=True),
-        "both": dict(labeltop=True, labelbottom=True),
-        "none": dict(labeltop=False, labelbottom=False),
+        "top": {"labeltop": True, "labelbottom": False},
+        "bottom": {"labeltop": False, "labelbottom": True},
+        "both": {"labeltop": True, "labelbottom": True},
+        "none": {"labeltop": False, "labelbottom": False},
     }
     y_tick_label_pos_dict = {
-        "right": dict(labelright=True, labelleft=False),
-        "left": dict(labelright=False, labelleft=True),
-        "both": dict(labelright=True, labelleft=True),
-        "none": dict(labelright=False, labelleft=False),
+        "right": {"labelright": True, "labelleft": False},
+        "left": {"labelright": False, "labelleft": True},
+        "both": {"labelright": True, "labelleft": True},
+        "none": {"labelright": False, "labelleft": False},
     }
 
     if x_tick_label_position not in x_tick_label_pos_dict:

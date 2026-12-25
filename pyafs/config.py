@@ -48,7 +48,7 @@ class SavgolConfig:
 Smoother = LoessConfig | SplineConfig | WhittakerConfig
 SmoothingMethod = Literal["auto", "loess", "spline", "whittaker"]
 Mode = Literal["classic", "enhanced"]
-Selection = Literal["auto", "quantile", "noise_aware"]
+Selection = Literal["auto", "quantile", "noise_aware", "probabilistic"]
 
 
 def _positive(value, name):
@@ -104,8 +104,17 @@ class AFSConfig:
     include_vertices: bool = False
     resolving_power: float | None = None
 
-    def resolve(self, width: float) -> "AFSConfig":
-        """Replace presets with the settings used for one order."""
+    def resolve(
+        self, width: float, *, algorithm: Literal["afs", "alsfs"] = "afs"
+    ) -> "AFSConfig":
+        """Resolve one order. ALSFS uses regression and leaves final_smoothing at auto."""
+        if algorithm not in ("afs", "alsfs"):
+            raise ValueError("algorithm must be afs or alsfs")
+        if algorithm == "alsfs":
+            if not 0.5 <= self.quantile <= 1:
+                raise ValueError("ALSFS requires 0.5 <= quantile <= 1")
+            if self.final_smoothing != "auto":
+                raise ValueError("ALSFS requires final_smoothing='auto'")
         if self.mode not in ("classic", "enhanced"):
             raise ValueError("mode must be classic or enhanced")
         if not 0 < self.span <= 1 or not 0 <= self.quantile <= 1:
@@ -141,14 +150,18 @@ class AFSConfig:
             raise ValueError("Invalid Savitzky-Golay degree")
         selection = self.selection_method
         if selection == "auto":
-            selection = "noise_aware" if enhanced else "quantile"
-        if selection not in ("quantile", "noise_aware"):
+            selection = "probabilistic" if enhanced else "quantile"
+        if selection == "probabilistic" and not enhanced:
+            raise ValueError("Probabilistic selection requires enhanced mode")
+        if selection not in ("quantile", "noise_aware", "probabilistic"):
             raise ValueError(f"Unknown selection method: {selection}")
         initial, final = self.initial_smoothing, self.final_smoothing
         if initial == "auto":
             initial = "loess"
-        if final == "auto":
-            final = "whittaker" if enhanced else "loess"
+        if algorithm == "afs":
+            if final == "auto":
+                final = "whittaker" if enhanced else "loess"
+            final = _smoother(final, self.span)
         return replace(
             self,
             alpha_radius=radius,
@@ -156,5 +169,5 @@ class AFSConfig:
             denoise=denoise,
             selection_method=selection,
             initial_smoothing=_smoother(initial, self.span),
-            final_smoothing=_smoother(final, self.span),
+            final_smoothing=final,
         )

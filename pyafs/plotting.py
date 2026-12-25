@@ -4,6 +4,8 @@ from dataclasses import replace
 
 import matplotlib.pyplot as plt
 
+from ._plot_style import FIGURE_DPI, align_limits, style_axis
+
 STAGES = (
     "preprocessing",
     "envelope",
@@ -20,6 +22,7 @@ def _axes(n, figsize):
         n,
         1,
         figsize=figsize or (11, 2.35 * n + 0.5),
+        dpi=FIGURE_DPI,
         sharex=True,
         squeeze=False,
         constrained_layout=True,
@@ -35,10 +38,10 @@ def _finish(ax, title, ylabel, xlim):
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.margins(x=0.01)
-    if xlim is not None:
-        ax.set_xlim(xlim)
     if ax.get_legend_handles_labels()[0]:
         ax.legend(fontsize=8, ncol=4, loc="lower right", framealpha=0.9)
+    align_limits(ax, xlim=xlim)
+    style_axis(ax)
 
 
 def panel(
@@ -65,15 +68,13 @@ def panel(
     if ax is None:
         _, axes = _axes(1, figsize)
         ax = axes[0]
-    x, y, d = r.wvl, r.intensity, r.diagnostics
+    x, y, d = r.wvl, r.flux, r.diagnostics
     sel, v = r.continuum_mask, d.vertex_indices
-    ylabel = "Intensity"
+    ylabel = "Flux"
     if stage in ("preprocessing", "envelope", "continuum"):
         ax.plot(x, y, color=INK, lw=0.7, label="Observed")
-        if show_uncertainty and r.intensity_err is not None:
-            ax.fill_between(
-                x, y - r.intensity_err, y + r.intensity_err, color=INK, alpha=0.2
-            )
+        if show_uncertainty and r.flux_err is not None:
+            ax.fill_between(x, y - r.flux_err, y + r.flux_err, color=INK, alpha=0.2)
         if show_outliers and r.outlier_mask.any():
             m = r.outlier_mask
             ax.scatter(
@@ -81,20 +82,20 @@ def panel(
             )
     if stage == "preprocessing":
         title = "Spike rejection and filtering"
-        ax.plot(x, d.working_intensity, lw=0.85, color=BLUE, label="Working spectrum")
+        ax.plot(x, d.working_flux, lw=0.85, color=BLUE, label="Working spectrum")
     elif stage in ("envelope", "initial"):
         title = "Upper alpha envelope" if stage == "envelope" else "Initial continuum"
         if show_envelope:
             ax.plot(x, d.alpha_envelope, color=GOLD, lw=1.1, label="Envelope")
         if show_lower_boundary and d.lower_edges.size:
             edges = d.lower_edges.T
-            ax.plot(x[edges], d.working_intensity[edges], color=INK, lw=1, ls="--")
+            ax.plot(x[edges], d.working_flux[edges], color=INK, lw=1, ls="--")
         if stage == "initial":
             ax.plot(x, d.initial_blaze, color=BLUE, lw=1.4, label="Initial")
         elif show_vertices:
             ax.scatter(
                 x[v],
-                d.working_intensity[v],
+                d.working_flux[v],
                 color=BLUE,
                 s=10,
                 label="Vertices",
@@ -102,7 +103,7 @@ def panel(
             )
     elif stage == "selection":
         title, ylabel = "Continuum selection", "Working flux / initial"
-        ratio = d.working_intensity / d.initial_blaze
+        ratio = d.working_flux / d.initial_blaze
         ax.plot(x, ratio, color=INK, lw=0.7)
         if show_thresholds:
             ax.hlines(
@@ -110,7 +111,7 @@ def panel(
                 x[v[:-1]],
                 x[v[1:]],
                 color=GOLD,
-                label="Threshold",
+                label="Seed threshold" if d.seed_mask is not None else "Threshold",
             )
         if show_windows:
             ax.vlines(
@@ -130,7 +131,7 @@ def panel(
         title, ylabel = "Normalized spectrum", "Normalized flux"
         ax.axhline(1, color=INK, ls=":", lw=0.9)
         if show_initial:
-            ax.plot(x, d.initial_norm_intensity, color=GOLD, lw=0.8, label="Initial")
+            ax.plot(x, d.initial_norm_flux, color=GOLD, lw=0.8, label="Initial")
         if show_uncertainty and r.norm_flux_err is not None:
             ax.fill_between(
                 x,
@@ -195,7 +196,7 @@ def pair(r, other, *, labels=None, **kwargs):
         r = replace(
             r,
             blaze=r.diagnostics.initial_blaze,
-            norm_intensity=r.diagnostics.initial_norm_intensity,
+            norm_flux=r.diagnostics.initial_norm_flux,
         )
         labels = labels or ("Initial", "Final")
     elif labels is None:
@@ -235,7 +236,7 @@ def plot_comparison(results, *, reference=None, xlim=None, figsize=None):
     diffs = {k: base.compare(v) for k, v in results.items() if k != reference}
     fig, axes = _axes(4, figsize)
     x = base.wvl
-    axes[0].plot(x, base.intensity, lw=0.6, color=INK, alpha=0.6, label="Observed")
+    axes[0].plot(x, base.flux, lw=0.6, color=INK, alpha=0.6, label="Observed")
     for i, (label, r) in enumerate(results.items()):
         color = (BLUE, GOLD, RED)[i] if i < 3 else f"C{i % 10}"
         axes[0].plot(x, r.blaze, lw=1.3, color=color, label=label)
@@ -243,7 +244,7 @@ def plot_comparison(results, *, reference=None, xlim=None, figsize=None):
         if label != reference:
             diff = diffs[label]
             axes[1].plot(x, diff.continuum_difference, color=color, lw=1, label=label)
-            axes[3].plot(x, diff.flux_difference, color=color, lw=0.8, label=label)
+            axes[3].plot(x, diff.norm_flux_difference, color=color, lw=0.8, label=label)
     for ax, title, unit, baseline in zip(
         axes,
         (
@@ -252,7 +253,7 @@ def plot_comparison(results, *, reference=None, xlim=None, figsize=None):
             "Normalized spectra",
             f"Flux minus {reference}",
         ),
-        ("Intensity", "Difference [%]", "Normalized flux", "Difference"),
+        ("Flux", "Difference [%]", "Normalized flux", "Difference"),
         (None, 0, 1, 0),
     ):
         if baseline is not None:

@@ -1,16 +1,14 @@
-from typing import Union
-
 import pandas as pd
 
-from pyafs.graphics.norm_blaze import plot_primitive_norm_spec
 from pyafs.core.interpolate import interpolate_intensity
 from pyafs.core.smooth import SMOOTHING_METHODS, smooth_intensity
+from pyafs.graphics.norm_blaze import plot_primitive_norm_spec
 
 
 def calc_primitive_norm_intensity(
     spec_df: pd.DataFrame,
     smoothing_method: SMOOTHING_METHODS = "loess",
-    plot: Union[bool, str] = False,
+    plot: bool | str = False,
     **kwargs,
 ) -> pd.DataFrame:
     """Calculate the primitive normalised intensity of the spectrum."""

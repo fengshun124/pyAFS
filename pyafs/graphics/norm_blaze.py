@@ -1,5 +1,5 @@
 import os.path
-from typing import Literal, Tuple, Union
+from typing import Literal
 
 import pandas as pd
 from matplotlib import pyplot as plt
@@ -10,7 +10,7 @@ from pyafs.graphics.utils import export_figure, set_axis_ticks
 def plot_norm_spec(
     spec_df: pd.DataFrame,
     key_prefix: Literal["primitive", "final"],
-) -> Tuple[plt.Figure, list[plt.Axes]]:
+) -> tuple[plt.Figure, list[plt.Axes]]:
     """Plot the spectrum in both scaled and normalised."""
     colour_dict = {"primitive": "tab:red", "final": "tab:green"}
 
@@ -20,7 +20,7 @@ def plot_norm_spec(
         figsize=(10, 7),
         dpi=300,
         height_ratios=[4, 3],
-        gridspec_kw=dict(hspace=0.1),
+        gridspec_kw={"hspace": 0.1},
     )
 
     if spec_df["is_outlier"].any():
@@ -109,7 +109,7 @@ def plot_norm_spec(
 
 def plot_primitive_norm_spec(
     spec_df: pd.DataFrame,
-    debug: Union[bool, str] = False,
+    debug: bool | str = False,
 ) -> None:
     """Plot the primitive normalised spectrum."""
     fig, (scaled_ax, norm_ax) = plot_norm_spec(spec_df, "primitive")
@@ -142,7 +142,7 @@ def plot_primitive_norm_spec(
         mec="tab:orange",
         mfc="None",
         alpha=0.8,
-        label="$\\widetilde{AS}_{\\alpha}$ $\cap$ spec.",
+        label=r"$\widetilde{AS}_{\alpha}$ $\cap$ spec.",
     )
 
     # different legend layouts for DataFrame with and without outliers
@@ -166,7 +166,7 @@ def plot_primitive_norm_spec(
 
 
 def plot_afs_final_norm_spec(
-    spec_df: pd.DataFrame, debug: Union[bool, str] = False
+    spec_df: pd.DataFrame, debug: bool | str = False
 ) -> None:
     """Plot the final normalised spectrum."""
     fig, (scaled_ax, norm_ax) = plot_norm_spec(spec_df, "final")
@@ -180,7 +180,7 @@ def plot_afs_final_norm_spec(
         mec="tab:green",
         mfc="None",
         alpha=0.8,
-        label=f"selected pixels",
+        label="selected pixels",
     )
     scaled_ax.plot(
         spec_df[spec_df["is_intersect_with_tilde_AS_alpha"]]["wvl"],
@@ -191,7 +191,7 @@ def plot_afs_final_norm_spec(
         mec="tab:orange",
         mfc="None",
         alpha=0.8,
-        label="$\widetilde{\mathrm{AS}}_{\\alpha}$ $\cap$ spec.",
+        label=r"$\widetilde{\mathrm{AS}}_{\alpha}$ $\cap$ spec.",
     )
     scaled_ax.plot(
         spec_df["wvl"],

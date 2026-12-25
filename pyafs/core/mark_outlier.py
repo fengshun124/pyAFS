@@ -1,12 +1,10 @@
-from typing import Union
-
 import numpy as np
 import pandas as pd
 from scipy.signal import find_peaks
 
-from pyafs.graphics import plot_outliers
 from pyafs.core.interpolate import interpolate_intensity
 from pyafs.core.smooth import smooth_intensity
+from pyafs.graphics import plot_outliers
 
 
 def mark_outlier(
@@ -15,7 +13,7 @@ def mark_outlier(
     rolling_baseline_quantile: float,
     rolling_mad_scale: float,
     max_iterations: int,
-    plot: Union[bool, str] = False,
+    plot: bool | str = False,
 ) -> pd.DataFrame:
     """Mark the outliers in the spectrum."""
     spec_df = spec_df.copy()

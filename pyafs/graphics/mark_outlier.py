@@ -1,5 +1,4 @@
 import os.path
-from typing import Union
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -11,7 +10,7 @@ def plot_outliers(
     spec_df: pd.DataFrame,
     rolling_mad_scale: float,
     rolling_baseline_quantile: float,
-    debug: Union[bool, str] = False,
+    debug: bool | str = False,
 ) -> None:
     """Plot the outliers in the spectrum."""
     fig, axis = plt.subplots(figsize=(10, 4), dpi=300)

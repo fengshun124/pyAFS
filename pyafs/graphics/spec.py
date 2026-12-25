@@ -1,5 +1,4 @@
 import os.path
-from typing import Union
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -9,7 +8,7 @@ from pyafs.graphics.utils import export_figure, set_axis_ticks
 
 def plot_norm_spec_compare(
     spec_df: pd.DataFrame,
-    debug: Union[bool, str] = False,
+    debug: bool | str = False,
 ) -> None:
     """Plot the spectrum."""
     fig, axis = plt.subplots(1, 1, figsize=(10, 4), dpi=300)

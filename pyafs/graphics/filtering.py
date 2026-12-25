@@ -1,5 +1,4 @@
 import os.path
-from typing import Union
 
 import pandas as pd
 
@@ -11,7 +10,7 @@ def plot_filtered_pixels(
     spec_df: pd.DataFrame,
     filter_quantile: float,
     quantile_dfs: list[pd.DataFrame],
-    debug: Union[bool, str] = False,
+    debug: bool | str = False,
 ) -> None:
     """Plot the filtered pixels."""
     fig, (scaled_ax, norm_ax) = plot_norm_spec(spec_df, "primitive")

@@ -1,9 +1,7 @@
-from typing import Tuple
-
 import pandas as pd
 
 
-def scale_intensity(spec_df: pd.DataFrame) -> Tuple[pd.DataFrame, float]:
+def scale_intensity(spec_df: pd.DataFrame) -> tuple[pd.DataFrame, float]:
     """Scale the intensity of the spectrum."""
     scaling_factor = (spec_df["wvl"].max() - spec_df["wvl"].min()) / (
         10 * spec_df["intensity"].max()

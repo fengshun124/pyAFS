@@ -1,7 +1,6 @@
-from typing import Literal, Dict
+from typing import Literal
 
 import pandas as pd
-from loess.loess_1d import loess_1d
 from scipy.interpolate import UnivariateSpline
 
 SMOOTHING_METHODS = Literal["loess", "spline"]
@@ -11,7 +10,7 @@ _SMOOTHING_METHODS = ("loess", "spline")
 def extract_smoothing_args(
     method: SMOOTHING_METHODS,
     **kwargs,
-) -> Dict[str, float]:
+) -> dict[str, float]:
     """Extract the smoothing arguments for the specified method."""
     if method == "loess":
         return {
@@ -43,6 +42,17 @@ def smooth_intensity(
     smoothing_args = extract_smoothing_args(smoothing_method, **kwargs)
 
     if smoothing_method == "loess":
+        try:
+            from loess.loess_1d import loess_1d
+        except ModuleNotFoundError as exc:
+            if exc.name != "loess":
+                raise
+            raise ImportError(
+                "Legacy outlier removal and LOESS smoothing require loess. "
+                "Review its license and install loess manually, or disable "
+                "outlier removal and use splines for both stages."
+            ) from exc
+
         spec_df[smoothed_intensity_key] = loess_1d(
             spec_df["wvl"].to_numpy(),
             spec_df[intensity_key].to_numpy(),

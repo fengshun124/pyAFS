@@ -1,9 +1,8 @@
 import pandas as pd
-from typing import Dict
 from scipy.interpolate import interp1d
 
 
-def extract_interpolate_args(**kwargs) -> Dict[str, str]:
+def extract_interpolate_args(**kwargs) -> dict[str, str]:
     """Extract the interpolation arguments."""
     return {
         "kind": kwargs.get("interp_kind", "quadratic"),

@@ -1,15 +1,14 @@
-try:
-    from importlib.metadata import PackageNotFoundError, version
-except ImportError:
-    from importlib_metadata import PackageNotFoundError, version
-
-try:
-    __version__ = version("pyafs-astro")
-except PackageNotFoundError:
-    __version__ = "unknown"
-
-from pyafs.afs import afs
+from pyafs._version import __version__
+from pyafs.afs import afs, alsfs
 from pyafs.config import AFSConfig
 from pyafs.result import AFSComparison, AFSDiagnostics, AFSResult
 
-__all__ = ["AFSComparison", "AFSConfig", "AFSDiagnostics", "AFSResult", "afs"]
+__all__ = [
+    "AFSComparison",
+    "AFSConfig",
+    "AFSDiagnostics",
+    "AFSResult",
+    "__version__",
+    "afs",
+    "alsfs",
+]

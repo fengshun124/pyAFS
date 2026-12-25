@@ -12,11 +12,11 @@ from pyafs.core.smooth import SMOOTHING_METHODS, smooth_intensity
 
 __all__ = [
     "SMOOTHING_METHODS",
-    "scale_intensity",
-    "mark_outlier",
-    "smooth_intensity",
     "calc_alpha_shape_upper_boundary",
+    "calc_final_norm_intensity",
     "calc_primitive_norm_intensity",
     "filter_pixels_above_quantile",
-    "calc_final_norm_intensity",
+    "mark_outlier",
+    "scale_intensity",
+    "smooth_intensity",
 ]

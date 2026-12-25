@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ._version import __version__
 from .config import AFSConfig
 
 
@@ -15,17 +16,28 @@ class AFSDiagnostics:
     ``vertex_indices`` gives zero-based pixel indices. Each consecutive pair
     defines one window with one entry in ``quantile_thresholds``.
     ``lower_edges`` pairs the endpoint indices of lower boundary segments.
+    ALSFS also records the order-wide ``global_threshold`` and the coefficients
+    ``(a, b, c)`` of ``a + b * lab_flux + c * wvl`` in input units.
+    Probabilistic fits record the initial ``seed_mask``, the last
+    ``continuum_probability`` used for fitting, ``refinement_iterations``
+    and ``refinement_converged``. Other fits leave both arrays unset.
     """
 
-    working_intensity: np.ndarray
+    working_flux: np.ndarray
     noise: np.ndarray
     alpha_envelope: np.ndarray
     vertex_indices: np.ndarray
     initial_blaze: np.ndarray
-    initial_norm_intensity: np.ndarray
+    initial_norm_flux: np.ndarray
     quantile_thresholds: np.ndarray
     continuum_weights: np.ndarray
     lower_edges: np.ndarray
+    global_threshold: float | None = None
+    lab_coefficients: tuple[float, float, float] | None = None
+    seed_mask: np.ndarray | None = None
+    continuum_probability: np.ndarray | None = None
+    refinement_iterations: int = 0
+    refinement_converged: bool | None = None
 
     @property
     def snr(self):
@@ -40,32 +52,38 @@ class AFSResult(Mapping):
 
     Attributes
     ----------
+    wvl, flux, flux_err : ndarray
+        Input wavelength grid, observed spectral flux, and optional uncertainties.
     blaze : ndarray
         Final continuum in input units. Also available as ``continuum``.
-    norm_intensity : ndarray
-        Observed intensity divided by the continuum. Alias: ``norm_flux``.
-    norm_intensity_err : ndarray or None
-        Input errors divided by the continuum. Alias: ``norm_flux_err``.
+    norm_flux : ndarray
+        Observed flux divided by the continuum.
+    norm_flux_err : ndarray or None
+        Input errors divided by the continuum.
     valid_mask, outlier_mask, continuum_mask, vertex_mask : ndarray
         Flags for usable samples, rejected spikes, selected samples and vertices.
     config : AFSConfig
         Settings used for this order.
     diagnostics : AFSDiagnostics
         Intermediate estimates and selection details.
+    algorithm, version : str
+        Fitting method (afs or alsfs) and pyAFS version used for this result.
     """
 
     wvl: np.ndarray
-    intensity: np.ndarray
-    intensity_err: np.ndarray | None
+    flux: np.ndarray
+    flux_err: np.ndarray | None
     blaze: np.ndarray
-    norm_intensity: np.ndarray
-    norm_intensity_err: np.ndarray | None
+    norm_flux: np.ndarray
+    norm_flux_err: np.ndarray | None
     valid_mask: np.ndarray
     outlier_mask: np.ndarray
     continuum_mask: np.ndarray
     vertex_mask: np.ndarray
     config: AFSConfig
     diagnostics: AFSDiagnostics
+    algorithm: str = "afs"
+    version: str = __version__
 
     def __repr__(self):
         return (
@@ -77,21 +95,13 @@ class AFSResult(Mapping):
     def continuum(self):
         return self.blaze
 
-    @property
-    def norm_flux(self):
-        return self.norm_intensity
-
-    @property
-    def norm_flux_err(self):
-        return self.norm_intensity_err
-
     def __iter__(self):
-        yield from ("norm_intensity", "blaze", "debug")
-        if self.intensity_err is not None:
-            yield "norm_intensity_err"
+        yield from ("norm_flux", "blaze", "debug")
+        if self.flux_err is not None:
+            yield "norm_flux_err"
 
     def __len__(self):
-        return 3 + int(self.intensity_err is not None)
+        return 3 + int(self.flux_err is not None)
 
     def __getitem__(self, key):
         if key == "debug":
@@ -108,16 +118,20 @@ class AFSResult(Mapping):
         if include_diagnostics:
             d = self.diagnostics
             data.update(
-                working_intensity=d.working_intensity,
+                working_flux=d.working_flux,
                 noise=d.noise,
                 alpha_envelope=d.alpha_envelope,
                 initial_blaze=d.initial_blaze,
-                initial_norm_intensity=d.initial_norm_intensity,
+                initial_norm_flux=d.initial_norm_flux,
                 continuum_weights=d.continuum_weights,
                 final_blaze=self.blaze,
                 continuum=self.blaze,
-                final_norm_intensity=self.norm_flux,
+                final_norm_flux=self.norm_flux,
             )
+            if d.continuum_probability is not None:
+                data.update(
+                    seed_mask=d.seed_mask, continuum_probability=d.continuum_probability
+                )
         return pd.DataFrame(data)
 
     def compare(self, other: "AFSResult") -> "AFSComparison":
@@ -143,7 +157,7 @@ class AFSResult(Mapping):
         return pair(self, other, labels=labels, **kwargs)
 
     def plot_outliers(self, **kwargs):
-        """Compare the working spectrum with observed intensities and rejected peaks."""
+        """Compare the working spectrum with observed flux and rejected spikes."""
         from .plotting import panel
 
         return panel(self, "preprocessing", **kwargs)
@@ -161,7 +175,7 @@ class AFSResult(Mapping):
         return panel(self, "selection", **kwargs)
 
     def plot_continuum(self, **kwargs):
-        """Show the observed intensities, selected samples and both continua."""
+        """Show the observed flux, selected samples and both continua."""
         from .plotting import panel
 
         return panel(self, "continuum", **kwargs)
@@ -189,18 +203,21 @@ class AFSComparison:
         return 100 * (self.other.blaze / self.reference.blaze - 1)
 
     @property
-    def flux_difference(self):
+    def norm_flux_difference(self):
+        """Other minus reference normalized flux at each pixel."""
         return self.other.norm_flux - self.reference.norm_flux
 
     @property
     def continuum_rms(self):
+        """Root mean square of the continuum differences, in percent."""
         return np.sqrt(np.mean(self.continuum_difference**2))
 
     @property
-    def flux_rms(self):
+    def norm_flux_rms(self):
+        """RMS normalized-flux difference over mutually valid pixels."""
         valid = self.reference.valid_mask & self.other.valid_mask
         return (
-            np.sqrt(np.mean(self.flux_difference[valid] ** 2))
+            np.sqrt(np.mean(self.norm_flux_difference[valid] ** 2))
             if valid.any()
             else np.nan
         )

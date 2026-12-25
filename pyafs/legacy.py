@@ -1,20 +1,12 @@
 """pyAFS 0.2 compatibility entry point, including the original numerical defaults."""
 
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
 from numpy import dtype, ndarray
 
-from pyafs.core import (
-    SMOOTHING_METHODS,
-    calc_alpha_shape_upper_boundary,
-    calc_final_norm_intensity,
-    calc_primitive_norm_intensity,
-    filter_pixels_above_quantile,
-    mark_outlier,
-    scale_intensity,
-)
+SMOOTHING_METHODS = Literal["loess", "spline"]
 
 
 def afs(
@@ -63,12 +55,33 @@ def afs(
     :param plot: Enable diagnostic plotting. If string, specifies output directory. If True, displays plots (default: False).
     :param kwargs: Additional smoothing parameters in `(stage)_smooth_(arg)` format.
 
+    The compatibility path requires `alphashape` and `shapely` from the legacy extra.
+    Outlier removal and LOESS smoothing require the optional `loess` package.
+    Review its license before installing it manually.
+    Legacy runs can emit NumPy deprecation warnings from `alphashape`.
+
     :return: Dictionary with keys:
         - 'norm_intensity': Normalized spectral intensity (numpy array)
         - 'blaze': Estimated continuum/blaze function in original intensity scale (numpy array)
         - 'norm_intensity_err': Normalized intensity uncertainty (numpy array, if intensity_err provided)
         - 'debug': DataFrame with intermediate results
     """
+
+    try:
+        from pyafs.core import (
+            calc_alpha_shape_upper_boundary,
+            calc_final_norm_intensity,
+            calc_primitive_norm_intensity,
+            filter_pixels_above_quantile,
+            mark_outlier,
+            scale_intensity,
+        )
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"alphashape", "shapely"}:
+            raise
+        raise ImportError(
+            'The 0.2 interface requires python -m pip install "pyafs-astro[legacy]"'
+        ) from exc
 
     spec_df = pd.DataFrame(
         {

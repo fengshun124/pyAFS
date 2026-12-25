@@ -1,29 +1,40 @@
-[tool.poetry]
+[project]
 name = "pyafs-astro"
-version = "0.2.0"
-description = "A Python implementation of Alpha-shape Fitting to Spectrum (AFS) algorithm"
-authors = ["Yifan Wang <fengshun124@outlook.com>"]
+version = "1.0.0"
+description = "Continuum fitting and normalization of échelle spectra with AFS and ALSFS"
+authors = [{name = "Yifan Wang", email = "fengshun124@outlook.com"}]
 license = "GPL-3.0-or-later"
-homepage = "https://github.com/fengshun124/pyAFS"
-repository = "https://github.com/fengshun124/pyAFS"
+license-files = ["LICENSE"]
 readme = "README.md"
+requires-python = ">=3.10"
+keywords = ["astronomy", "spectroscopy", "echelle", "continuum normalization"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Astronomy",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+dependencies = ["numpy>=1.23", "scipy>=1.9", "pandas>=1.5", "matplotlib>=3.6"]
+
+[project.optional-dependencies]
+legacy = ["alphashape", "shapely"]
+dev = ["pytest>=8", "ruff", "build", "twine"]
+
+[project.urls]
+Homepage = "https://github.com/fengshun124/pyAFS"
+Repository = "https://github.com/fengshun124/pyAFS"
+Documentation = "https://github.com/fengshun124/pyAFS/blob/main/docs/en/index.md"
+Issues = "https://github.com/fengshun124/pyAFS/issues"
+Changelog = "https://github.com/fengshun124/pyAFS/blob/main/CHANGELOG.md"
+
+[tool.poetry]
 packages = [{ include = "pyafs" }]
 
-[tool.poetry.dependencies]
-python = ">=3.10"
-numpy = "*"
-pandas = "*"
-alphashape = "*"
-loess = "*"
-scipy = "*"
-shapely = "*"
-matplotlib = "*"
-
-[[tool.poetry.source]]
-name = "mirrors"
-url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple/"
-priority = "primary"
-
 [build-system]
-requires = ["poetry-core"]
+requires = ["poetry-core>=2.2,<3"]
 build-backend = "poetry.core.masonry.api"

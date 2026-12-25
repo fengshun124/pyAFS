@@ -1,5 +1,4 @@
 import os.path
-from typing import Union
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -10,7 +9,7 @@ from pyafs.graphics.utils import export_figure, set_axis_ticks
 def plot_alpha_shape(
     spec_df: pd.DataFrame,
     alpha_shape_df: pd.DataFrame,
-    debug: Union[bool, str] = False,
+    debug: bool | str = False,
 ) -> None:
     """Plot the alpha shape of the spectrum."""
     fig, axis = plt.subplots(figsize=(10, 4), dpi=300)

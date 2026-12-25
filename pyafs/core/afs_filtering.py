@@ -1,5 +1,3 @@
-from typing import Tuple, Union
-
 import numpy as np
 import pandas as pd
 
@@ -9,8 +7,8 @@ from pyafs.graphics.filtering import plot_filtered_pixels
 def filter_pixels_above_quantile(
     spec_df: pd.DataFrame,
     filter_quantile: float,
-    plot: Union[bool, str] = False,
-) -> Tuple[pd.DataFrame, list[pd.DataFrame]]:
+    plot: bool | str = False,
+) -> tuple[pd.DataFrame, list[pd.DataFrame]]:
     """Filter out pixels above the specified quantile."""
     spec_df = spec_df.copy()
 
