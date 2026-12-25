@@ -1,11 +1,13 @@
 # pyAFS: continuum fitting for échelle spectra
 
+[![English documentation](https://img.shields.io/badge/docs-English-0072B2)](https://fengshun124.github.io/pyAFS/)
+[![简体中文文档](https://img.shields.io/badge/docs-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-0072B2)](https://fengshun124.github.io/pyAFS/zh-cn/)
+[![Documentation build and deployment](https://github.com/fengshun124/pyAFS/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/fengshun124/pyAFS/actions/workflows/docs.yml)
+
 pyAFS is a Python package for continuum fitting of échelle spectra.
 It works on one order at a time: you provide observed wavelengths and spectral flux, and pyAFS estimates the smooth continuum and returns the normalized spectrum.
 
 It implements both methods from [Xu et al. (2019)](https://doi.org/10.3847/1538-3881/ab1b47): AFS for a science order alone and ALSFS for an order with a matching laboratory spectrum.
-
-[English documentation](https://fengshun124.github.io/pyAFS/) · [简体中文](https://fengshun124.github.io/pyAFS/zh-cn/)
 
 pyAFS is an independent Python implementation, separate from the [original R project](https://github.com/xinxuyale/AFS).
 
